@@ -1,6 +1,8 @@
 # syntax=docker/dockerfile:1.7
 # ── Build ────────────────────────────────────────────────────────────────────
-FROM node:26-alpine AS build
+# Runs on the builder's own architecture (the output is architecture-independent files), so the
+# arm64 image build doesn't run the whole Node build under emulation (SCRUM-107).
+FROM --platform=$BUILDPLATFORM node:26-alpine AS build
 WORKDIR /app
 # Node 26 no longer ships corepack, so pnpm is installed directly. Keep the version equal to
 # "packageManager" in package.json (pnpm refuses to run on a mismatch).

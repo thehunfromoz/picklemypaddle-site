@@ -8,7 +8,9 @@
 # read at runtime from the root-only /etc/picklemypaddle/editor.env on home-server.
 
 # ── Build ────────────────────────────────────────────────────────────────────
-FROM node:26-alpine AS build
+# Runs on the builder's own architecture (the output is architecture-independent files), so the
+# arm64 image build doesn't run the whole Node build under emulation (SCRUM-107).
+FROM --platform=$BUILDPLATFORM node:26-alpine AS build
 WORKDIR /app
 RUN npm install --global pnpm@10.18.0
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./

@@ -46,6 +46,13 @@ jobs:
       build-args: |
         SITE_URL=https://www.picklemypaddle.com
       container-test: ci/container-test.sh
+      # SCRUM-107: amd64 for the VPS, arm64 for the Mac Studio staging VM (home-vps1). The amd64 image
+      # is the one tested and scanned; arm64 is built on every run and published with it.
+      platforms: linux/amd64,linux/arm64
+      extra-image-builds: |
+        picklemypaddle-site-smoke:test=tests/smoke/Dockerfile
+        picklemypaddle-site-editor:test=Dockerfile.editor
+      extra-build-args-script: ci/extra-build-args.sh
       setup-node: true
       node-version: '26'
       extra-images: |
