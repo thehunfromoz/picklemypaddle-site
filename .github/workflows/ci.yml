@@ -34,7 +34,7 @@ jobs:
 
   image:
     needs: [checks, secrets]
-    uses: thehunfromoz/picklemypaddle-infra/.github/workflows/image.yml@scrum-107-multi-arch-images # TODO: @main once infra PR 65 is merged
+    uses: thehunfromoz/picklemypaddle-infra/.github/workflows/image.yml@main
     permissions:
       contents: read
       packages: write
