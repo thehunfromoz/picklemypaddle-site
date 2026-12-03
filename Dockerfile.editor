@@ -29,6 +29,10 @@ FROM node:26-alpine
 LABEL org.opencontainers.image.source="https://github.com/thehunfromoz/picklemypaddle-site" \
       org.opencontainers.image.description="PickleMyPaddle blog editor (Keystatic), staging only" \
       org.opencontainers.image.licenses="MIT"
+# Take every Alpine security fix published since node:26-alpine was built (3 Dec 2026: busybox
+# CVE-2026-140044 and OpenSSL CVE-2026-107494/124709, all already fixed in Alpine), as the public
+# image does; Trivy fails the image on each one. This keeps the Alpine branch.
+RUN apk upgrade --no-cache
 # The server bundle has every dependency built in (astro.editor.config.mjs), so npm and corepack
 # aren't needed at runtime; removing them keeps their dependencies out of the vulnerability scan.
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
