@@ -35,7 +35,7 @@ Gallery photos are paired by name: `my-paddle-before.jpg` + `my-paddle-after.jpg
 ### Blog editor (Keystatic, staging only; SCRUM-34)
 
 Write posts in a browser from any device on the tailnet:
-**https://home-server.tail8bc7ae.ts.net:8444/keystatic**, signed in with GitHub.
+**https://home-vps1.tail8bc7ae.ts.net:8444/keystatic**, signed in with GitHub.
 
 - Saving works on a `blog/…` branch (`main` is protected). When a post is ready, open a pull
   request from the editor; CI checks it, and merging publishes it to staging (and to production

@@ -59,8 +59,8 @@ fail() { echo "editor image: $*" >&2; docker logs --tail 20 editor-under-test >&
 page="$(curl -fsS http://localhost:4321/keystatic)" || fail "/keystatic doesn't answer"
 grep -q 'keystatic-page' <<<"$page" || fail "/keystatic doesn't serve the editor app"
 login="$(curl -s -o /dev/null -D - http://localhost:4321/api/keystatic/github/login \
-  -H 'X-Forwarded-Proto: https' -H 'X-Forwarded-Host: home-server.tail8bc7ae.ts.net' -H 'X-Forwarded-Port: 8444')"
-grep -qi '^location: https://github.com/login/oauth/authorize?client_id=Iv1.citestclient&redirect_uri=https%3A%2F%2Fhome-server.tail8bc7ae.ts.net%3A8444%2Fapi%2Fkeystatic%2Fgithub%2Foauth%2Fcallback' <<<"$login" ||
+  -H 'X-Forwarded-Proto: https' -H 'X-Forwarded-Host: home-vps1.tail8bc7ae.ts.net' -H 'X-Forwarded-Port: 8444')"
+grep -qi '^location: https://github.com/login/oauth/authorize?client_id=Iv1.citestclient&redirect_uri=https%3A%2F%2Fhome-vps1.tail8bc7ae.ts.net%3A8444%2Fapi%2Fkeystatic%2Fgithub%2Foauth%2Fcallback' <<<"$login" ||
   fail "sign-in doesn't return to the Tailscale address: $(grep -i '^location' <<<"$login")"
 spoofed="$(curl -s -o /dev/null -D - http://localhost:4321/api/keystatic/github/login \
   -H 'X-Forwarded-Proto: https' -H 'X-Forwarded-Host: evil.example')"
