@@ -5,7 +5,7 @@
 # Production never runs it, and the public site image (Dockerfile) never contains it.
 #
 # The image holds no secrets: the GitHub App's client ID and secret and KEYSTATIC_SECRET are
-# read at runtime from the root-only /etc/picklemypaddle/editor.env on home-server.
+# read at runtime from the root-only /etc/picklemypaddle/editor.env on the staging host.
 
 # ── Build ────────────────────────────────────────────────────────────────────
 # Runs on the builder's own architecture (the output is architecture-independent files), so the
@@ -19,7 +19,7 @@ COPY . .
 # Not secret: the GitHub App's URL name, used for Keystatic's "install the app" link.
 ARG PUBLIC_KEYSTATIC_GITHUB_APP_SLUG=picklemypaddle-blog-editor
 # The Tailscale address the editor is opened at (must match the GitHub App's callback URL).
-ARG EDITOR_HOST=home-server.tail8bc7ae.ts.net
+ARG EDITOR_HOST=home-vps1.tail8bc7ae.ts.net
 ARG EDITOR_PORT=8444
 ENV PUBLIC_KEYSTATIC_GITHUB_APP_SLUG=${PUBLIC_KEYSTATIC_GITHUB_APP_SLUG} EDITOR_HOST=${EDITOR_HOST} EDITOR_PORT=${EDITOR_PORT}
 RUN pnpm build:editor

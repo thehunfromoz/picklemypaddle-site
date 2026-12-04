@@ -12,7 +12,7 @@ import site from './astro.config.mjs';
 // The address the editor is opened at (Tailscale Serve, HTTPS). GitHub sends the sign-in back to
 // <this>/api/keystatic/github/oauth/callback, so it must match the GitHub App's callback URL.
 // Astro only trusts the gateway's X-Forwarded-* headers for this host.
-const host = process.env.EDITOR_HOST ?? 'home-server.tail8bc7ae.ts.net';
+const host = process.env.EDITOR_HOST ?? 'home-vps1.tail8bc7ae.ts.net';
 const port = process.env.EDITOR_PORT ?? '8444';
 
 export default defineConfig({
