@@ -1,7 +1,7 @@
 ---
 title: PickleMyPaddle Launch
 description: >-
-  PickleMyPaddle launches in December 2026, and the first 10 paddles are
+  PickleMyPaddle launches in January 2027, and the first 10 paddles are
   re-gritted free: you only pay return postage.
 date: 2026-10-23
 author: PickleMyPaddle
