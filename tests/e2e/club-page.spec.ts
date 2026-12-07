@@ -34,11 +34,15 @@ test.describe('Club page', () => {
     await expect(page.getByTestId('club-turnaround')).toContainText('usually back with you within 10 business days');
     const cards = page.getByTestId('club-batch');
     await expect(cards).toHaveCount(3);
+    await expect(page.getByTestId('club-batch-status')).toHaveText(['Collected', 'Invoiced', 'Returned']);
+    await expect(cards.nth(0)).toContainText('7 December 2026: 3 paddles');
+    await expect(cards.nth(1)).toContainText('1 December 2026: 5 paddles');
+    await expect(cards.nth(1).getByTestId('club-batch-invoice')).toHaveText('Invoice PMP-INV-0042: A$216.00');
     await expect(cards.nth(0)).toContainText('Expected back by');
     await expect(cards.nth(0)).toContainText('7 January 2027 (20 business days)');
     await expect(cards.nth(1)).toContainText('Received by post');
     await expect(cards.nth(1)).toContainText('A$216.00 to pay, due before the batch comes back');
-    const link = cards.nth(1).getByRole('link', { name: 'View, print or pay' });
+    const link = cards.nth(1).getByRole('link', { name: 'View, print or pay by card' });
     await expect(link).toHaveAttribute('href', `/club/invoice?n=PMP-INV-0042#${TOKEN}`);
     await expect(cards.nth(2)).toContainText('Returned');
     await expect(cards.nth(2)).toContainText('14 November 2026');
@@ -49,6 +53,41 @@ test.describe('Club page', () => {
     const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
     expect(results.violations).toEqual([]);
     expect(violations).toEqual([]);
+  });
+
+  test('without card payment the invoice link doesn’t offer it', async ({ page }) => {
+    await page.route('**/api/clubs/page', (route) => route.fulfill({ json: { ...view, canPayByCard: false } }));
+    await page.goto(`/club#${TOKEN}`);
+    await expect(page.getByTestId('club-batch').nth(1).getByRole('link', { name: 'View or print' })).toBeVisible();
+  });
+
+  test('a new link in the same tab replaces what was on screen, whichever way round', async ({ page }) => {
+    const OTHER = 'U'.repeat(43);
+    await page.route('**/api/clubs/page', async (route) => {
+      const { token } = route.request().postDataJSON() as { token: string };
+      if (token === TOKEN) await route.fulfill({ json: view });
+      else if (token === OTHER) await route.fulfill({ json: { active: false, test: true } });
+      else await route.fulfill({ status: 404, json: { error: 'invalid_link' } });
+    });
+    await page.goto(`/club#${TOKEN}`);
+    await expect(page.getByTestId('club-view')).toBeVisible();
+    await page.evaluate(() => (location.hash = 'V'.repeat(43)));
+    await expect(page.getByTestId('club-invalid')).toBeVisible();
+    await expect(page.getByTestId('club-view')).toBeHidden();
+    await page.evaluate((t) => (location.hash = t), OTHER);
+    await expect(page.getByTestId('club-inactive')).toBeVisible();
+    await expect(page.getByTestId('club-ask')).toBeHidden();
+    await page.evaluate((t) => (location.hash = t), TOKEN);
+    await expect(page.getByTestId('club-view')).toBeVisible();
+    await expect(page.getByTestId('club-inactive')).toBeHidden();
+    await expect(page.locator('h1:visible')).toHaveCount(1);
+  });
+
+  test('a passing problem isn’t called an invalid link', async ({ page }) => {
+    await page.route('**/api/clubs/page', (route) => route.fulfill({ status: 502, json: {} }));
+    await page.goto(`/club#${TOKEN}`);
+    await expect(page.getByTestId('club-error')).toBeVisible();
+    await expect(page.getByTestId('club-invalid')).toBeHidden();
   });
 
   test('a club with no batches yet, in production: no test notice', async ({ page }) => {

@@ -38,8 +38,8 @@ export interface BatchCard {
   invoice: { text: string; owing: string | null; href: string; linkText: string } | null;
 }
 
-/** One batch as the page shows it. */
-export function batchCard(b: ClubPageBatch, token: string): BatchCard {
+/** One batch as the page shows it. "Pay" is offered only when the service takes cards. */
+export function batchCard(b: ClubPageBatch, token: string, canPayByCard: boolean): BatchCard {
   const facts: [string, string][] = [
     [b.method === 'post' ? 'Received by post' : 'Picked up', `${calendarDate(b.collectedOn)}: ${paddles(b.paddleCount)}`],
   ];
@@ -56,7 +56,7 @@ export function batchCard(b: ClubPageBatch, token: string): BatchCard {
           text: `Invoice ${inv.number}: ${documentMoney(inv.totalCents)}`,
           owing: inv.balanceCents > 0 ? `${documentMoney(inv.balanceCents)} to pay, due before the batch comes back` : null,
           href: clubDocumentUrl(inv.number, token),
-          linkText: inv.balanceCents > 0 ? 'View, print or pay' : 'View or print',
+          linkText: inv.balanceCents > 0 && canPayByCard ? 'View, print or pay by card' : 'View or print',
         }
       : null,
   };

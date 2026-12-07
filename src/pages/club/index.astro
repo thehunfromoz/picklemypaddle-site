@@ -48,6 +48,9 @@ const days = siteData.pricing.turnaroundDays;
         <div id="club-invalid" class="rounded-md border border-primary bg-surface p-4" role="alert" data-testid="club-invalid" hidden>
           This club link isn’t valid. It may have been replaced by a newer one.
         </div>
+        <div id="club-error" class="rounded-md border border-primary bg-surface p-4" role="alert" data-testid="club-error" hidden>
+          We couldn’t load your club page just now. Please try again in a minute.
+        </div>
         <h1 id="club-ask-heading" class="font-heading text-h2 font-bold">Your club page</h1>
         <form id="club-link-form" class="space-y-4 rounded-lg bg-surface p-6" novalidate>
           <h2 class="font-heading text-h3 font-bold">Email me my club link</h2>
@@ -61,7 +64,7 @@ const days = siteData.pricing.turnaroundDays;
               class="mt-1 block w-full rounded-md border border-border bg-surface px-3 py-2.5 text-base text-text" aria-describedby="club-link-email-error" />
             <p id="club-link-email-error" class="mt-1 text-sm font-medium text-[#A12B2B]" hidden></p>
           </div>
-          <button type="submit" class="btn-primary">Email me my club link</button>
+          <button type="submit" id="club-link-send" class="btn-primary">Email me my club link</button>
           <p id="club-link-status" class="text-sm" role="status" aria-live="polite" data-testid="club-link-status"></p>
         </form>
         <p class="text-sm text-text-muted">
@@ -88,10 +91,13 @@ const days = siteData.pricing.turnaroundDays;
     return e;
   };
 
-  function ask(invalid: boolean) {
-    show('club-loading', false);
-    show('club-ask');
-    show('club-invalid', invalid);
+  const VIEWS = ['club-loading', 'club-view', 'club-inactive', 'club-ask', 'club-invalid', 'club-error'];
+  /** Shows only the given views (a new link in the same tab must never leave the last one on screen). */
+  const only = (...ids: string[]) => VIEWS.forEach((id) => show(id, ids.includes(id)));
+  let loads = 0;
+
+  function ask(why: 'none' | 'invalid' | 'error') {
+    only('club-ask', ...(why === 'invalid' ? ['club-invalid'] : why === 'error' ? ['club-error'] : []));
   }
 
   function render(view: Extract<ClubPageView, { active: true }>, token: string) {
@@ -101,17 +107,21 @@ const days = siteData.pricing.turnaroundDays;
     const list = $('club-batches')!;
     list.replaceChildren(
       ...view.batches.map((b) => {
-        const card = batchCard(b, token);
+        const card = batchCard(b, token, view.canPayByCard);
         const li = el('li', undefined, 'rounded-lg border border-border bg-white p-5');
         li.dataset.testid = 'club-batch';
         const head = el('div', undefined, 'flex flex-wrap items-baseline justify-between gap-2');
-        head.append(el('h2', card.heading, 'font-heading text-lg font-bold'), el('span', card.status, 'rounded-full bg-tint-blue px-3 py-1 text-sm font-semibold'));
+        const status = el('span', card.status, 'rounded-full bg-tint-blue px-3 py-1 text-sm font-semibold');
+        status.dataset.testid = 'club-batch-status';
+        head.append(el('h2', card.heading, 'font-heading text-lg font-bold'), status);
         const dl = el('dl', undefined, 'mt-3 grid grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]');
         for (const [k, v] of card.facts) dl.append(el('dt', k, 'font-semibold'), el('dd', v));
         li.append(head, dl);
         if (card.invoice) {
           const p = el('p', undefined, 'mt-3 text-sm');
-          p.append(el('span', card.invoice.text));
+          const inv = el('span', card.invoice.text);
+          inv.dataset.testid = 'club-batch-invoice';
+          p.append(inv);
           if (card.invoice.owing) p.append(document.createTextNode('. '), el('strong', card.invoice.owing));
           p.append(document.createTextNode('. '));
           const a = el('a', card.invoice.linkText, 'font-semibold text-primary underline') as HTMLAnchorElement;
@@ -123,13 +133,14 @@ const days = siteData.pricing.turnaroundDays;
         return li;
       }),
     );
-    show('club-loading', false);
-    show('club-view');
+    only('club-view');
   }
 
   async function load() {
+    const mine = ++loads; // a later load (the link changed in this tab) wins over a slower earlier one
+    only('club-loading');
     const token = clubToken(location.hash);
-    if (!token) return ask(location.hash.length > 1);
+    if (!token) return ask(location.hash.length > 1 ? 'invalid' : 'none');
     try {
       const res = await fetch(`${API}/page`, {
         method: 'POST',
@@ -138,16 +149,15 @@ const days = siteData.pricing.turnaroundDays;
         cache: 'no-store',
         referrerPolicy: 'no-referrer',
       });
-      if (!res.ok) return ask(true);
+      if (mine !== loads) return;
+      // Only "not found" means the link isn't valid; anything else is a passing problem.
+      if (!res.ok) return ask(res.status === 404 ? 'invalid' : 'error');
       const view = (await res.json()) as ClubPageView;
-      if (!view.active) {
-        show('club-loading', false);
-        show('club-inactive');
-        return;
-      }
+      if (mine !== loads) return;
+      if (!view.active) return only('club-inactive');
       render(view, token);
     } catch {
-      ask(true);
+      if (mine === loads) ask('error');
     }
   }
 
@@ -166,6 +176,9 @@ const days = siteData.pricing.turnaroundDays;
       input.focus();
       return;
     }
+    const button = $<HTMLButtonElement>('club-link-send')!;
+    if (button.disabled) return;
+    button.disabled = true;
     out.textContent = 'Sending…';
     try {
       const res = await fetch(`${API}/link`, {
@@ -181,6 +194,8 @@ const days = siteData.pricing.turnaroundDays;
           : 'Sorry, that didn’t work. Please email us.';
     } catch {
       out.textContent = 'Sorry, that didn’t work. Please email us.';
+    } finally {
+      button.disabled = false;
     }
   });
 
