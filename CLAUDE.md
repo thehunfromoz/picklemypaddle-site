@@ -12,8 +12,8 @@ pnpm lint && pnpm check && pnpm test:unit && pnpm test:e2e && pnpm check:lightho
 ```
 
 `pnpm check:placeholders` must pass before a release (not for merging). The image build, container
-test and Trivy scan run in CI; on the Mac `docker build .` works for a quick check, but the image is
-built for home-server's amd64 in CI.
+test and Trivy scan run in CI; on the Mac `docker build .` works for a quick check. CI publishes the image
+for amd64 (production) and arm64 (staging on home-vps1).
 
 ## Rules for this repo
 

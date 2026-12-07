@@ -47,8 +47,14 @@ test('/env.css is cacheable on the live site', async ({ request }) => {
   expect(cc).not.toContain('no-store');
 });
 
+test('the public Clubs page is not caught by the club page’s private headers (SCRUM-95)', async ({ request }) => {
+  const h = (await request.get('/clubs/')).headers();
+  expect(h['cache-control'] ?? '').not.toContain('no-store');
+  expect(h['referrer-policy'] ?? '').not.toBe('no-referrer');
+});
+
 test('the private order pages are never cached and send no Referer (SCRUM-70, SCRUM-82)', async ({ request }) => {
-  for (const path of ['/order/status', '/order/paid', '/order/document', '/club/invoice', '/club/agreement', '/club/paid']) {
+  for (const path of ['/order/status', '/order/paid', '/order/document', '/club/invoice', '/club/agreement', '/club/paid', '/club', '/club/']) {
     const h = (await request.get(path)).headers();
     expect(h['cache-control'], path).toBe('no-store');
     expect(h['referrer-policy'], path).toBe('no-referrer');
