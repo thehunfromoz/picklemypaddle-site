@@ -135,6 +135,18 @@ PDF engine), like `/club/invoice`: the token stays in the fragment and goes in a
 `/api/clubs/agreement`; the page is noindex, no-referrer, never cached (`deploy/Caddyfile`) and not in the
 sitemap. It shows the version as it was sent, the club's Schedule, and whether it has been accepted. Every
 word comes from the service and is set as text, never as HTML.
+## Club page (SCRUM-95)
+
+`/club#<token>` is the club's own private page, emailed to its contacts (one link per club, no login): its
+batches (collected or received, paddles, status, returned date, expected back by with the batch's
+turnaround) and invoices, each linked to `/club/invoice?n=…#<the same token>` to view, print or pay by card.
+The token stays in the fragment and goes in a POST body to `/api/clubs/page`; every word is set as text
+(`src/lib/club-page.ts` makes the strings, unit tested). A club no longer Active sees "this link is no longer
+active". Without a token, or with one that isn't valid, the page offers "Email me my club link"
+(`/api/clubs/link`, the same answer whatever the address). noindex, no-referrer, never cached
+(`deploy/Caddyfile`, exactly `/club`, never `/clubs`) and not in the sitemap. Tags (SCRUM-97) and upcoming
+pickups (SCRUM-96) come later.
+
 ## Clubs page form (SCRUM-93)
 
 The Clubs page has its own "Talk to us about your club" form (`ClubLeadForm.astro`, `scripts/club-lead.ts`,
