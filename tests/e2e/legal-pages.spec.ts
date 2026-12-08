@@ -38,6 +38,14 @@ test.describe('Privacy policy', () => {
     await expect(main).toContainText('ask us to delete it');
     await expect(main).toContainText('Office of the Australian Information Commissioner');
   });
+
+  // SCRUM-114: the "Email me my club link" request log, and how long it is kept.
+  test('mentions the club link request log and its 14 days', async ({ page }) => {
+    await page.goto('/privacy');
+    const main = page.locator('main');
+    await expect(main).toContainText('“Email me my club link”): the email address typed, when, and whether it matched a club');
+    await expect(main).toContainText("Requests for a club's private link: we delete them after 14 days.");
+  });
 });
 
 test.describe('Terms', () => {
