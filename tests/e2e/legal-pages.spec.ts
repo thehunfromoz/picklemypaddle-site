@@ -43,7 +43,7 @@ test.describe('Privacy policy', () => {
   test('mentions the club link request log and its 14 days', async ({ page }) => {
     await page.goto('/privacy');
     const main = page.locator('main');
-    await expect(main).toContainText('“Email me my club link”): the email address typed, when, and whether it matched a club');
+    await expect(main).toContainText('“Email me my club link”): the email address typed, when, which club it matched (if any) and what happened to the request');
     await expect(main).toContainText("Requests for a club's private link: we delete them after 14 days.");
   });
 });

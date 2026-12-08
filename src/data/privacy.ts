@@ -36,7 +36,7 @@ export const privacyPolicy = {
         'When you pay: payment is processed by Stripe on its own secure pages. We receive confirmation that you have paid, but never your card number.',
         "When a club asks to talk to us (the “Talk to us about your club” form): the club's name and suburb, your name, email address and optional phone number, roughly how many members play, and anything you tell us. Please don't send us members' names or contact details.",
         "When a club uses our service, the club keeps its members' details. We record only the club's contact details and the paddles in each batch.",
-        "When someone asks for a club's private link (“Email me my club link”): the email address typed, when, and whether it matched a club, so we can spot misuse. We keep at most the latest 20 requests a day.",
+        "When someone asks for a club's private link (“Email me my club link”): the email address typed, when, which club it matched (if any) and what happened to the request, so we can spot misuse. We keep at most the latest 20 requests a day.",
         'When you visit the site: we use privacy-friendly analytics that run on our own server. They use no cookies, do not follow you across other sites, and record only aggregate information such as the pages viewed, the site that referred you, your browser and device type, and roughly where you are (country, state and city), which is worked out from your internet address. Your internet address itself is not kept. Because they set no cookies, there is no cookie banner.',
       ],
     },
