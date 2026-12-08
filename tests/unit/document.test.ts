@@ -1,6 +1,6 @@
 /** Website side of SCRUM-84: the printable receipt's address and wording helpers. */
 import { describe, expect, it } from 'vitest';
-import { calendarDate, clubDocumentUrl, clubPaymentLines, displayHeading, documentMeta, documentMoney, documentParams, documentUrl, paidLine, subtotalRows, type DocumentView } from '../../src/lib/document';
+import { calendarDate, clubDocumentUrl, clubPaymentLines, displayHeading, documentMeta, documentMoney, documentParams, documentUrl, paidLine, shownNotes, subtotalRows, THANK_YOU_NOTE, type DocumentView } from '../../src/lib/document';
 
 const TOKEN = 'T'.repeat(43);
 const view = (over: Partial<DocumentView['snapshot']> = {}, paid: DocumentView['paid'] = { on: '2026-11-03', method: 'card' }): DocumentView => ({
@@ -32,6 +32,18 @@ describe('printable documents', () => {
     expect(documentMoney(6000)).toBe('A$60.00');
     expect(documentMoney(-6000)).toBe('−A$60.00');
     expect(calendarDate('2027-03-01')).toBe('1 March 2027');
+  });
+});
+
+describe('a paid invoice’s notes (SCRUM-111)', () => {
+  const notes = ['All items are taxable sales.', 'Payment is due before your paddles are returned (dropped off or posted back).', 'How to pay: PayID…', 'Payment is in full for each invoice.'];
+  const v = (kind: string, paid: boolean) => ({ sha256: 'x', paid: paid ? { on: '2026-12-08', method: 'card' } : null, snapshot: { kind, notes } }) as unknown as DocumentView;
+  it('drops how and when to pay once paid in full and thanks the club; unpaid invoices and credit notes keep theirs', () => {
+    expect(shownNotes(v('invoice', true))).toEqual(['All items are taxable sales.', THANK_YOU_NOTE]);
+    expect(THANK_YOU_NOTE).toBe('Thank you for your business.');
+    expect(shownNotes(v('invoice', false))).toEqual(notes);
+    expect(shownNotes(v('credit_note', true))).toEqual(notes);
+    expect(shownNotes(v('receipt', true))).toEqual(notes); // a retail receipt is always paid: shown as issued
   });
 });
 

@@ -121,6 +121,9 @@ test.describe('Club invoices', () => {
     await page.reload();
     await expect(page.getByTestId('doc-heading')).toHaveText('Invoice: paid');
     await expect(page.getByTestId('club-pay')).toBeHidden();
+    // SCRUM-111: paid in full, it thanks the club instead of saying how to pay.
+    await expect(page.locator('#doc-notes')).toContainText('Thank you for your business.');
+    await expect(page.locator('#doc-notes')).not.toContainText('How to pay');
 
     view = { ...invoice, balanceCents: 124200, payments: [], canPayByCard: true };
     await page.route('**/api/clubs/pay', (route) => route.fulfill({ status: 503, json: { message: 'Card payment isn’t available yet.' } }));

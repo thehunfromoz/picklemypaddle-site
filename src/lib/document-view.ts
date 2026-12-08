@@ -4,7 +4,7 @@
  * the snapshot or the helpers in ./document; nothing is set as HTML, so text from the service can't
  * become markup.
  */
-import { displayHeading, documentMeta, documentMoney, paidLine, subtotalRows, type DocumentView } from './document';
+import { displayHeading, documentMeta, documentMoney, paidLine, shownNotes, subtotalRows, type DocumentView } from './document';
 
 const $ = (id: string) => document.getElementById(id);
 const el = (tag: string, text: string, className = '') => {
@@ -72,7 +72,7 @@ export function renderDocument(v: DocumentView): void {
     $('doc-paid')!.textContent = paid;
     show('doc-paid');
   }
-  $('doc-notes')!.replaceChildren(...s.notes.map((n) => el('p', n)));
+  $('doc-notes')!.replaceChildren(...shownNotes(v).map((n) => el('p', n)));
   show('doc-loading', false);
   show('doc-view');
 }
