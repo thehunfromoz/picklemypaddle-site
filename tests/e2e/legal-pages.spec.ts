@@ -46,6 +46,12 @@ test.describe('Privacy policy', () => {
     await expect(main).toContainText('“Email me my club link”): the email address typed, when, which club it matched (if any) and what happened to the request');
     await expect(main).toContainText("Requests for a club's private link: we delete them after 14 days.");
   });
+
+  // SCRUM-96: what clubs tell us about pickups and posted boxes.
+  test('mentions the pickups and boxes a club tells us about', async ({ page }) => {
+    await page.goto('/privacy');
+    await expect(page.locator('main')).toContainText('the pickups and boxes the club tells us about on its private page (the days and times that suit, how many paddles, tracking numbers and any note)');
+  });
 });
 
 test.describe('Terms', () => {

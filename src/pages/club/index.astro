@@ -30,6 +30,82 @@ const days = siteData.pricing.turnaroundDays;
           Batches are usually back with you within {days} business days of reaching us. Each batch shows the date we gave you for it.
         </p>
         <ul id="club-batches" class="mt-6 space-y-4" data-testid="club-batches"></ul>
+
+        <section id="club-pickups" class="mt-10" aria-labelledby="pickups-heading" data-testid="club-pickups" hidden>
+          <h2 id="pickups-heading" class="font-heading text-h3 font-bold">Pickups</h2>
+          <div id="pickups-upcoming-wrap" hidden>
+            <h3 class="mt-4 font-heading text-lg font-bold">Upcoming pickups</h3>
+            <ul id="pickups-upcoming" class="mt-3 space-y-3" data-testid="pickups-upcoming"></ul>
+          </div>
+          <p id="pickups-block" class="mt-3 rounded-md bg-surface p-4 text-sm" data-testid="pickups-block" hidden></p>
+          <form id="pickup-form" class="mt-4 space-y-4 rounded-lg bg-surface p-6" data-testid="pickup-form" novalidate hidden>
+            <h3 class="font-heading text-lg font-bold">Ask for a pickup</h3>
+            <p class="text-sm text-text-muted" id="pickup-help"></p>
+            <div>
+              <label for="pickup-paddles" class="block text-sm font-semibold">Roughly how many paddles</label>
+              <input id="pickup-paddles" name="paddles" type="number" inputmode="numeric" step="1" required max="500"
+                class="mt-1 block w-32 rounded-md border border-border bg-white px-3 py-2.5 text-base text-text" aria-describedby="pickup-paddles-error" />
+              <p id="pickup-paddles-error" class="mt-1 text-sm font-medium text-[#A12B2B]" hidden></p>
+            </div>
+            <fieldset aria-describedby="pickup-days-error">
+              <legend class="text-sm font-semibold">Days that suit (at least one)</legend>
+              <div id="pickup-days" class="mt-1 grid grid-cols-1 gap-2 sm:grid-cols-2"></div>
+              <p id="pickup-days-error" class="mt-1 text-sm font-medium text-[#A12B2B]" hidden></p>
+            </fieldset>
+            <fieldset aria-describedby="pickup-windows-error">
+              <legend class="text-sm font-semibold">Times that suit</legend>
+              <div id="pickup-windows" class="mt-1 flex flex-wrap gap-4"></div>
+              <p id="pickup-windows-error" class="mt-1 text-sm font-medium text-[#A12B2B]" hidden></p>
+            </fieldset>
+            <div>
+              <label for="pickup-note" class="block text-sm font-semibold">Anything we should know (optional)</label>
+              <textarea id="pickup-note" name="note" maxlength="1000" rows="3" aria-describedby="pickup-note-error"
+                class="mt-1 block w-full rounded-md border border-border bg-white px-3 py-2.5 text-base text-text"></textarea>
+              <p id="pickup-note-error" class="mt-1 text-sm font-medium text-[#A12B2B]" hidden></p>
+            </div>
+            <button type="submit" id="pickup-send" class="btn-primary">Ask for a pickup</button>
+          </form>
+          <!-- Outside the form: it stays visible when the request that fills the limit hides the form. -->
+          <p id="pickup-status" class="mt-3 text-sm" role="status" aria-live="polite" data-testid="pickup-status"></p>
+          <div id="pickups-others-wrap" hidden>
+            <h3 class="mt-6 font-heading text-lg font-bold">Your pickup requests</h3>
+            <ul id="pickups-others" class="mt-3 space-y-3" data-testid="pickups-others"></ul>
+          </div>
+        </section>
+
+        <section id="club-posting" class="mt-10" aria-labelledby="posting-heading" data-testid="club-posting" hidden>
+          <h2 id="posting-heading" class="font-heading text-h3 font-bold">Posted us a box?</h2>
+          <p id="posting-block" class="mt-3 rounded-md bg-surface p-4 text-sm" data-testid="posting-block" hidden></p>
+          <form id="posted-form" class="mt-4 space-y-4 rounded-lg bg-surface p-6" data-testid="posted-form" novalidate hidden>
+            <p class="text-sm text-text-muted">Tell us when you’ve posted paddles to us, so we can look out for the box. We’ll email you when it arrives.</p>
+            <div>
+              <label for="posted-paddles" class="block text-sm font-semibold">Paddles in the box</label>
+              <input id="posted-paddles" name="paddles" type="number" inputmode="numeric" step="1" min="1" max="500" required
+                class="mt-1 block w-32 rounded-md border border-border bg-white px-3 py-2.5 text-base text-text" aria-describedby="posted-paddles-error" />
+              <p id="posted-paddles-error" class="mt-1 text-sm font-medium text-[#A12B2B]" hidden></p>
+            </div>
+            <div>
+              <label for="posted-on" class="block text-sm font-semibold">Day you posted it</label>
+              <input id="posted-on" name="postedOn" type="date" required
+                class="mt-1 block rounded-md border border-border bg-white px-3 py-2.5 text-base text-text" aria-describedby="posted-postedOn-error" />
+              <p id="posted-postedOn-error" class="mt-1 text-sm font-medium text-[#A12B2B]" hidden></p>
+            </div>
+            <div>
+              <label for="posted-tracking" class="block text-sm font-semibold">Tracking number (optional)</label>
+              <input id="posted-tracking" name="tracking" maxlength="60" autocomplete="off"
+                class="mt-1 block w-full rounded-md border border-border bg-white px-3 py-2.5 text-base text-text" aria-describedby="posted-tracking-error" />
+              <p id="posted-tracking-error" class="mt-1 text-sm font-medium text-[#A12B2B]" hidden></p>
+            </div>
+            <div>
+              <label for="posted-note" class="block text-sm font-semibold">Anything we should know (optional)</label>
+              <textarea id="posted-note" name="note" maxlength="1000" rows="3" aria-describedby="posted-note-error"
+                class="mt-1 block w-full rounded-md border border-border bg-white px-3 py-2.5 text-base text-text"></textarea>
+              <p id="posted-note-error" class="mt-1 text-sm font-medium text-[#A12B2B]" hidden></p>
+            </div>
+            <button type="submit" id="posted-send" class="btn-primary">I’ve posted a box</button>
+          </form>
+          <p id="posted-status" class="mt-3 text-sm" role="status" aria-live="polite" data-testid="posted-status"></p>
+        </section>
         <p class="mt-6 text-sm text-text-muted">
           This page is private to your club: anyone with the link can see your batches and invoices, so please keep it within your
           committee. Questions? Email <a class="font-semibold text-primary underline" href={`mailto:${clubEmail}`}>{clubEmail}</a>.
@@ -76,7 +152,8 @@ const days = siteData.pricing.turnaroundDays;
 </BaseLayout>
 
 <script>
-  import { batchCard, clubSummary, clubToken, type ClubPageView } from '../../lib/club-page';
+  import { batchCard, clubSummary, clubToken, pickupCard, splitPickups, type ClubPagePickup, type ClubPageView } from '../../lib/club-page';
+  import { calendarDate } from '../../lib/document';
 
   const API = '/api/clubs';
   const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T | null;
@@ -100,7 +177,187 @@ const days = siteData.pricing.turnaroundDays;
     only('club-ask', ...(why === 'invalid' ? ['club-invalid'] : why === 'error' ? ['club-error'] : []));
   }
 
+  let currentToken: string | null = null;
+
+  /** A card for a pickup request (SCRUM-96): every word from the service set as text. */
+  function pickupItem(p: ClubPagePickup): HTMLElement {
+    const card = pickupCard(p);
+    const li = el('li', undefined, 'rounded-lg border border-border bg-white p-4');
+    li.dataset.testid = 'club-pickup';
+    const head = el('div', undefined, 'flex flex-wrap items-baseline justify-between gap-2');
+    const status = el('span', card.status, 'rounded-full bg-tint-blue px-3 py-1 text-sm font-semibold');
+    status.dataset.testid = 'club-pickup-status';
+    head.append(el('h4', card.heading, 'font-heading text-base font-bold'), status);
+    const dl = el('dl', undefined, 'mt-2 grid grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]');
+    for (const [k, v] of card.facts) dl.append(el('dt', k, 'font-semibold'), el('dd', v));
+    li.append(head, dl);
+    if (card.reason) li.append(el('p', `Our note: ${card.reason}`, 'mt-2 text-sm'));
+    return li;
+  }
+
+  function renderPickups(view: Extract<ClubPageView, { active: true }>) {
+    const p = view.pickups;
+    show('club-pickups', !!p);
+    if (!p) return;
+    const { upcoming, others } = splitPickups(p.requests);
+    $('pickups-upcoming')!.replaceChildren(...upcoming.map(pickupItem));
+    show('pickups-upcoming-wrap', upcoming.length > 0);
+    $('pickups-others')!.replaceChildren(...others.map(pickupItem));
+    show('pickups-others-wrap', others.length > 0);
+    $('pickups-block')!.textContent = p.blockText ?? '';
+    show('pickups-block', !p.canRequest && !!p.blockText);
+    show('pickup-form', p.canRequest);
+    if (!p.canRequest) return;
+    $('pickup-help')!.textContent = `At least ${p.minPaddles} paddles. Choose days from ${calendarDate(p.earliest)} (we need 3 business days’ notice); we’ll confirm a day and time by email.`;
+    const paddles = $<HTMLInputElement>('pickup-paddles')!;
+    paddles.min = String(p.minPaddles);
+    const days = $('pickup-days')!;
+    if (days.childElementCount !== p.maxDays) {
+      days.replaceChildren(
+        ...Array.from({ length: p.maxDays }, (_, i) => {
+          const wrap = el('div');
+          const id = `pickup-day-${i + 1}`;
+          const label = el('label', i === 0 ? 'Day 1' : `Day ${i + 1} (optional)`, 'block text-sm') as HTMLLabelElement;
+          label.htmlFor = id;
+          const input = document.createElement('input');
+          input.type = 'date';
+          input.id = id;
+          input.name = 'days';
+          input.className = 'mt-1 block rounded-md border border-border bg-white px-3 py-2 text-base text-text';
+          if (i === 0) input.required = true;
+          wrap.append(label, input);
+          return wrap;
+        }),
+      );
+    }
+    days.querySelectorAll('input').forEach((input) => {
+      input.min = p.earliest;
+      input.max = p.latest;
+    });
+    const windows = $('pickup-windows')!;
+    if (windows.childElementCount !== p.windows.length) {
+      windows.replaceChildren(
+        ...p.windows.map((w) => {
+          const label = el('label', undefined, 'flex items-center gap-2 text-sm');
+          const box = document.createElement('input');
+          box.type = 'checkbox';
+          box.name = 'windows';
+          box.value = w.value;
+          label.append(box, document.createTextNode(w.label));
+          return label;
+        }),
+      );
+    }
+  }
+
+  function renderPosting(view: Extract<ClubPageView, { active: true }>) {
+    const p = view.posting;
+    show('club-posting', !!p);
+    if (!p) return;
+    $('posting-block')!.textContent = p.blockText ?? '';
+    show('posting-block', !p.canPost && !!p.blockText);
+    show('posted-form', p.canPost);
+    const on = $<HTMLInputElement>('posted-on')!;
+    on.min = p.earliest;
+    on.max = p.latest;
+    if (!on.value) on.value = p.latest;
+  }
+
+  /** Shows the service's per-field messages under their fields; returns whether there were any. */
+  function fieldErrors(prefix: string, fields: string[], errors: Record<string, string>, focus = true): boolean {
+    let first: HTMLElement | null = null;
+    for (const f of fields) {
+      const err = $(`${prefix}-${f}-error`);
+      if (!err) continue;
+      err.textContent = errors[f] ?? '';
+      err.hidden = !errors[f];
+      const input = document.querySelector<HTMLElement>(`#${prefix}-form [name="${f}"]`);
+      if (errors[f]) {
+        input?.setAttribute('aria-invalid', 'true');
+        first ??= input;
+      } else input?.removeAttribute('aria-invalid');
+    }
+    if (focus) first?.focus();
+    return first !== null;
+  }
+
+  /** Sends one of the club's forms; on success the page is loaded again and says so. */
+  async function sendForm(path: 'pickup' | 'posted', prefix: string, fields: string[], body: Record<string, unknown>, done: (ref: string) => string) {
+    const button = $<HTMLButtonElement>(`${prefix}-send`)!;
+    const out = $(`${prefix}-status`)!;
+    if (button.disabled || !currentToken) return;
+    button.disabled = true;
+    out.textContent = 'Sending…';
+    try {
+      const res = await fetch(`${API}/${path}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ token: currentToken, ...body }),
+        referrerPolicy: 'no-referrer',
+      });
+      const data = (await res.json().catch(() => ({}))) as { reference?: string; errors?: Record<string, string>; message?: string };
+      if (res.status === 201 && data.reference) {
+        fieldErrors(prefix, fields, {});
+        $<HTMLFormElement>(`${prefix}-form`)!.reset();
+        // Said first: it is recorded, whatever the reload that shows it in the lists does.
+        out.textContent = done(data.reference);
+        await load(true);
+      } else if (res.status === 400 && data.errors) {
+        fieldErrors(prefix, fields, data.errors);
+        out.textContent = 'Please check the form.';
+      } else {
+        out.textContent = data.message ?? 'Sorry, that didn’t work. Please try again in a minute, or email us.';
+      }
+    } catch {
+      out.textContent = 'Sorry, that didn’t work. Please try again in a minute, or email us.';
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  $<HTMLFormElement>('pickup-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const form = e.currentTarget as HTMLFormElement;
+    const days = [...form.querySelectorAll<HTMLInputElement>('input[name="days"]')].map((i) => i.value).filter(Boolean);
+    const windows = [...form.querySelectorAll<HTMLInputElement>('input[name="windows"]:checked')].map((i) => i.value);
+    const paddles = $<HTMLInputElement>('pickup-paddles')!.value.trim();
+    void sendForm('pickup', 'pickup', PICKUP_FIELDS, { paddles, days, windows, note: $<HTMLTextAreaElement>('pickup-note')!.value }, (ref) => `Thanks: pickup ${ref} is with us. We’ll email you a day and time.`);
+  });
+
+  $<HTMLFormElement>('posted-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    void sendForm(
+      'posted',
+      'posted',
+      POSTED_FIELDS,
+      {
+        paddles: $<HTMLInputElement>('posted-paddles')!.value.trim(),
+        postedOn: $<HTMLInputElement>('posted-on')!.value,
+        tracking: $<HTMLInputElement>('posted-tracking')!.value,
+        note: $<HTMLTextAreaElement>('posted-note')!.value,
+      },
+      (ref) => `Thanks: we’ll look out for batch ${ref} and email you when it arrives.`,
+    );
+  });
+
+  const PICKUP_FIELDS = ['paddles', 'days', 'windows', 'note'];
+  const POSTED_FIELDS = ['paddles', 'postedOn', 'tracking', 'note'];
+
+  /** A different club's link in this tab: nothing typed, said or flagged for the last one stays. */
+  function clearForms() {
+    for (const prefix of ['pickup', 'posted']) {
+      $<HTMLFormElement>(`${prefix}-form`)?.reset();
+      $(`${prefix}-status`)!.textContent = '';
+    }
+    fieldErrors('pickup', PICKUP_FIELDS, {}, false);
+    fieldErrors('posted', POSTED_FIELDS, {}, false);
+    $('pickup-days')?.replaceChildren();
+    $('pickup-windows')?.replaceChildren();
+  }
+
   function render(view: Extract<ClubPageView, { active: true }>, token: string) {
+    if (token !== currentToken) clearForms();
+    currentToken = token;
     $('club-name')!.textContent = view.club.name;
     $('club-summary')!.textContent = clubSummary(view);
     show('club-test', view.test);
@@ -133,12 +390,14 @@ const days = siteData.pricing.turnaroundDays;
         return li;
       }),
     );
+    renderPickups(view);
+    renderPosting(view);
     only('club-view');
   }
 
-  async function load() {
+  async function load(quiet = false) {
     const mine = ++loads; // a later load (the link changed in this tab) wins over a slower earlier one
-    only('club-loading');
+    if (!quiet) only('club-loading');
     const token = clubToken(location.hash);
     if (!token) return ask(location.hash.length > 1 ? 'invalid' : 'none');
     try {
@@ -151,13 +410,14 @@ const days = siteData.pricing.turnaroundDays;
       });
       if (mine !== loads) return;
       // Only "not found" means the link isn't valid; anything else is a passing problem.
-      if (!res.ok) return ask(res.status === 404 ? 'invalid' : 'error');
+      // After a form was sent (quiet), a passing problem keeps the page as it is: what was sent is recorded.
+      if (!res.ok) return quiet && res.status !== 404 ? undefined : ask(res.status === 404 ? 'invalid' : 'error');
       const view = (await res.json()) as ClubPageView;
       if (mine !== loads) return;
       if (!view.active) return only('club-inactive');
       render(view, token);
     } catch {
-      if (mine === loads) ask('error');
+      if (mine === loads && !quiet) ask('error');
     }
   }
 
