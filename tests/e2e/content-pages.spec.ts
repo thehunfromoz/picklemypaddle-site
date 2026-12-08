@@ -106,6 +106,8 @@ test.describe('Clubs page', () => {
     await expect(page.locator('main')).toContainText('Clubs outside it use post');
     // The postage allowance is for the club's postage TO us, shown with posting, not with the return.
     await expect(page.locator('main')).toContainText('On boxes of 6 paddles or more, we take the standard cost of that postage off your invoice.');
+    // SCRUM-115: who pays the return postage on a posted box.
+    await expect(page.locator('main')).toContainText('We pay the return postage when we re-grit at least 2 paddles in the box; if we re-grit fewer, the return postage goes on your invoice, unless you put a prepaid return label in the box.');
     await expect(page.locator('main')).toContainText('The standard cost of posting to us off your invoice');
     await expect(page.locator('main')).toContainText('Get in touch anyway');
   });
