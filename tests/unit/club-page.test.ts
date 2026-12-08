@@ -1,6 +1,6 @@
 // SCRUM-95: how the club's private page reads each batch (the page sets these strings as text).
 import { describe, expect, it } from 'vitest';
-import { batchCard, clubSummary, clubToken, type ClubPageBatch } from '../../src/lib/club-page';
+import { batchCard, clubSummary, clubToken, pickupCard, splitPickups, type ClubPageBatch, type ClubPagePickup } from '../../src/lib/club-page';
 
 const TOKEN = 'T'.repeat(43);
 const batch = (over: Partial<ClubPageBatch> = {}): ClubPageBatch => ({
@@ -48,4 +48,52 @@ describe('the club page', () => {
     expect(clubSummary({ ...base, batches: [batch(), batch({ invoice: { number: 'PMP-INV-0001', totalCents: 5400, balanceCents: 5400 } })] })).toBe('2 batches are with us. A$54.00 to pay.');
     expect(clubSummary({ ...base, batches: [batch({ returnedOn: '2026-12-15' })] })).toBe('Every batch is back with you.');
   });
+
+  it('SCRUM-96: a box the club posted reads as posted by them, with nothing expected back yet, and is counted as on the way', () => {
+    const box = batch({ status: 'expected', statusLabel: 'On its way to us', method: 'post', collectedOn: '2026-12-07', paddleCount: 9, expectedBackBy: null });
+    expect(batchCard(box, TOKEN, true).facts).toEqual([['Posted by you', '7 December 2026: 9 paddles. We’ll confirm when it arrives.']]);
+    const base = { active: true as const, club: { name: 'Inner West PC' }, canPayByCard: false, test: false };
+    expect(clubSummary({ ...base, batches: [box] })).toBe('Nothing is with us yet. 1 box is on the way to us.');
+    expect(clubSummary({ ...base, batches: [box, batch()] })).toBe('1 batch is with us. 1 box is on the way to us.');
+  });
 });
+
+const pickup = (over: Partial<ClubPagePickup> = {}): ClubPagePickup => ({
+  reference: 'PMPR-4K7QX', status: 'requested', statusLabel: 'Waiting for us', paddleEstimate: 12, preferredDays: ['2026-12-11', '2026-12-12'],
+  windows: ['Morning', 'Evening'], note: null, requestedOn: '2026-12-08', pickupOn: null, pickupWindow: null, turnaroundDays: null, reason: null, batchReference: null, ...over,
+});
+
+describe('SCRUM-96: pickups on the club page', () => {
+  it('a request waiting for us: the days and times the club gave', () => {
+    expect(pickupCard(pickup())).toEqual({
+      heading: 'Pickup PMPR-4K7QX', status: 'Waiting for us', reason: null,
+      facts: [['Paddles (roughly)', '12'], ['Days you gave', '11 December 2026 or 12 December 2026 (morning or evening)'], ['Asked on', '8 December 2026']],
+    });
+  });
+
+  it('a confirmed pickup: the day and window first, and the turnaround', () => {
+    const c = pickupCard(pickup({ status: 'accepted', statusLabel: 'Confirmed', pickupOn: '2026-12-12', pickupWindow: '9:00 to 10:30', turnaroundDays: 10 }));
+    expect(c.facts[0]).toEqual(['Pickup', '12 December 2026, 9:00 to 10:30']);
+    expect(c.facts).toContainEqual(['Turnaround', '10 business days from the pickup']);
+    expect(c.facts.map(([k]) => k)).not.toContain('Days you gave');
+  });
+
+  it('rejected or cancelled: our note as we typed it; picked up: the batch', () => {
+    expect(pickupCard(pickup({ status: 'rejected', statusLabel: 'Not possible', reason: 'Away that week.' })).reason).toBe('Away that week.');
+    expect(pickupCard(pickup({ status: 'cancelled', statusLabel: 'Cancelled', reason: null })).reason).toBeNull();
+    const done = pickupCard(pickup({ status: 'collected', statusLabel: 'Picked up', pickupOn: '2026-12-12', pickupWindow: '9 to 10', batchReference: 'PMPB-9ABCD', reason: 'ignored' }));
+    expect(done.facts[0]).toEqual(['Picked up', '12 December 2026, 9 to 10']);
+    expect(done.facts).toContainEqual(['Batch', 'PMPB-9ABCD']);
+    expect(done.reason).toBeNull();
+  });
+
+  it('confirmed pickups come first, soonest first; the rest keep the service’s order', () => {
+    const a = pickup({ reference: 'PMPR-AAAAA', status: 'accepted', pickupOn: '2026-12-20' });
+    const b = pickup({ reference: 'PMPR-BBBBB', status: 'accepted', pickupOn: '2026-12-12' });
+    const c = pickup({ reference: 'PMPR-CCCCC', status: 'rejected' });
+    const { upcoming, others } = splitPickups([c, a, b]);
+    expect(upcoming.map((p) => p.reference)).toEqual(['PMPR-BBBBB', 'PMPR-AAAAA']);
+    expect(others.map((p) => p.reference)).toEqual(['PMPR-CCCCC']);
+  });
+});
+
