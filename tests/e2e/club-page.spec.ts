@@ -231,5 +231,53 @@ test.describe('Club page: pickups and posted boxes (SCRUM-96)', () => {
     await expect(page.getByTestId('club-pickups')).toBeHidden();
     await expect(page.getByTestId('club-posting')).toBeHidden();
   });
+
+  test('the request that fills the limit: the thanks stays in view though the form is hidden; a failed reload keeps the page', async ({ page }) => {
+    let loads = 0;
+    await page.route('**/api/clubs/page', (route) => {
+      loads++;
+      if (loads === 1) return route.fulfill({ json: { ...view, pickups, posting } });
+      if (loads === 2) return route.fulfill({ json: { ...view, pickups: { ...pickups, canRequest: false, blockText: 'You already have 3 pickups waiting or confirmed.' }, posting } });
+      return route.fulfill({ status: 502, json: {} });
+    });
+    await page.route('**/api/clubs/pickup', (route) => route.fulfill({ status: 201, json: { reference: 'PMPR-CCCCC' } }));
+    await page.route('**/api/clubs/posted', (route) => route.fulfill({ status: 201, json: { reference: 'PMPB-ZZZZZ' } }));
+    await page.goto(`/club#${TOKEN}`);
+    const form = page.getByTestId('pickup-form');
+    await form.getByLabel('Roughly how many paddles').fill('12');
+    await form.getByLabel('Day 1').fill('2026-12-11');
+    await form.getByLabel('Morning').check();
+    await form.getByRole('button', { name: 'Ask for a pickup' }).click();
+    await expect(page.getByTestId('pickups-block')).toBeVisible();
+    await expect(form).toBeHidden();
+    await expect(page.getByTestId('pickup-status')).toBeVisible();
+    await expect(page.getByTestId('pickup-status')).toHaveText('Thanks: pickup PMPR-CCCCC is with us. We’ll email you a day and time.');
+    // The next reload fails (502): the page stays, with the thanks.
+    await page.getByTestId('posted-form').getByLabel('Paddles in the box').fill('9');
+    await page.getByRole('button', { name: 'I’ve posted a box' }).click();
+    await expect(page.getByTestId('posted-status')).toHaveText('Thanks: we’ll look out for batch PMPB-ZZZZZ and email you when it arrives.');
+    await expect(page.getByTestId('club-view')).toBeVisible();
+    await expect(page.getByTestId('club-error')).toBeHidden();
+  });
+
+  test('another club’s link in the same tab: nothing typed, said or flagged for the first club stays', async ({ page }) => {
+    const OTHER = 'U'.repeat(43);
+    await page.route('**/api/clubs/page', (route) => route.fulfill({ json: { ...view, pickups, posting } }));
+    await page.route('**/api/clubs/pickup', (route) => route.fulfill({ status: 400, json: { errors: { days: 'Choose 1 to 5 days that suit you.' } } }));
+    await page.goto(`/club#${TOKEN}`);
+    const form = page.getByTestId('pickup-form');
+    await form.getByLabel('Roughly how many paddles').fill('12');
+    await form.getByLabel('Anything we should know (optional)').fill('Club A’s courts');
+    await page.getByTestId('posted-form').getByLabel('Tracking number (optional)').fill('AAA111');
+    await form.getByRole('button', { name: 'Ask for a pickup' }).click();
+    await expect(form.getByText('Choose 1 to 5 days that suit you.')).toBeVisible();
+    await page.evaluate((t) => (location.hash = t), OTHER);
+    await expect(page.getByTestId('pickup-status')).toHaveText('');
+    await expect(form.getByLabel('Roughly how many paddles')).toHaveValue('');
+    await expect(form.getByLabel('Anything we should know (optional)')).toHaveValue('');
+    await expect(page.getByTestId('posted-form').getByLabel('Tracking number (optional)')).toHaveValue('');
+    await expect(form.getByText('Choose 1 to 5 days that suit you.')).toBeHidden();
+    await expect(form.locator('[aria-invalid="true"]')).toHaveCount(0);
+  });
 });
 

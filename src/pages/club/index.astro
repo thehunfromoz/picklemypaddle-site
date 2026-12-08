@@ -64,8 +64,9 @@ const days = siteData.pricing.turnaroundDays;
               <p id="pickup-note-error" class="mt-1 text-sm font-medium text-[#A12B2B]" hidden></p>
             </div>
             <button type="submit" id="pickup-send" class="btn-primary">Ask for a pickup</button>
-            <p id="pickup-status" class="text-sm" role="status" aria-live="polite" data-testid="pickup-status"></p>
           </form>
+          <!-- Outside the form: it stays visible when the request that fills the limit hides the form. -->
+          <p id="pickup-status" class="mt-3 text-sm" role="status" aria-live="polite" data-testid="pickup-status"></p>
           <div id="pickups-others-wrap" hidden>
             <h3 class="mt-6 font-heading text-lg font-bold">Your pickup requests</h3>
             <ul id="pickups-others" class="mt-3 space-y-3" data-testid="pickups-others"></ul>
@@ -102,8 +103,8 @@ const days = siteData.pricing.turnaroundDays;
               <p id="posted-note-error" class="mt-1 text-sm font-medium text-[#A12B2B]" hidden></p>
             </div>
             <button type="submit" id="posted-send" class="btn-primary">I’ve posted a box</button>
-            <p id="posted-status" class="text-sm" role="status" aria-live="polite" data-testid="posted-status"></p>
           </form>
+          <p id="posted-status" class="mt-3 text-sm" role="status" aria-live="polite" data-testid="posted-status"></p>
         </section>
         <p class="mt-6 text-sm text-text-muted">
           This page is private to your club: anyone with the link can see your batches and invoices, so please keep it within your
@@ -263,7 +264,7 @@ const days = siteData.pricing.turnaroundDays;
   }
 
   /** Shows the service's per-field messages under their fields; returns whether there were any. */
-  function fieldErrors(prefix: string, fields: string[], errors: Record<string, string>): boolean {
+  function fieldErrors(prefix: string, fields: string[], errors: Record<string, string>, focus = true): boolean {
     let first: HTMLElement | null = null;
     for (const f of fields) {
       const err = $(`${prefix}-${f}-error`);
@@ -276,7 +277,7 @@ const days = siteData.pricing.turnaroundDays;
         first ??= input;
       } else input?.removeAttribute('aria-invalid');
     }
-    first?.focus();
+    if (focus) first?.focus();
     return first !== null;
   }
 
@@ -298,8 +299,9 @@ const days = siteData.pricing.turnaroundDays;
       if (res.status === 201 && data.reference) {
         fieldErrors(prefix, fields, {});
         $<HTMLFormElement>(`${prefix}-form`)!.reset();
-        await load(true);
+        // Said first: it is recorded, whatever the reload that shows it in the lists does.
         out.textContent = done(data.reference);
+        await load(true);
       } else if (res.status === 400 && data.errors) {
         fieldErrors(prefix, fields, data.errors);
         out.textContent = 'Please check the form.';
@@ -319,7 +321,7 @@ const days = siteData.pricing.turnaroundDays;
     const days = [...form.querySelectorAll<HTMLInputElement>('input[name="days"]')].map((i) => i.value).filter(Boolean);
     const windows = [...form.querySelectorAll<HTMLInputElement>('input[name="windows"]:checked')].map((i) => i.value);
     const paddles = $<HTMLInputElement>('pickup-paddles')!.value.trim();
-    void sendForm('pickup', 'pickup', ['paddles', 'days', 'windows', 'note'], { paddles, days, windows, note: $<HTMLTextAreaElement>('pickup-note')!.value }, (ref) => `Thanks: pickup ${ref} is with us. We’ll email you a day and time.`);
+    void sendForm('pickup', 'pickup', PICKUP_FIELDS, { paddles, days, windows, note: $<HTMLTextAreaElement>('pickup-note')!.value }, (ref) => `Thanks: pickup ${ref} is with us. We’ll email you a day and time.`);
   });
 
   $<HTMLFormElement>('posted-form')?.addEventListener('submit', (e) => {
@@ -327,7 +329,7 @@ const days = siteData.pricing.turnaroundDays;
     void sendForm(
       'posted',
       'posted',
-      ['paddles', 'postedOn', 'tracking', 'note'],
+      POSTED_FIELDS,
       {
         paddles: $<HTMLInputElement>('posted-paddles')!.value.trim(),
         postedOn: $<HTMLInputElement>('posted-on')!.value,
@@ -338,7 +340,23 @@ const days = siteData.pricing.turnaroundDays;
     );
   });
 
+  const PICKUP_FIELDS = ['paddles', 'days', 'windows', 'note'];
+  const POSTED_FIELDS = ['paddles', 'postedOn', 'tracking', 'note'];
+
+  /** A different club's link in this tab: nothing typed, said or flagged for the last one stays. */
+  function clearForms() {
+    for (const prefix of ['pickup', 'posted']) {
+      $<HTMLFormElement>(`${prefix}-form`)?.reset();
+      $(`${prefix}-status`)!.textContent = '';
+    }
+    fieldErrors('pickup', PICKUP_FIELDS, {}, false);
+    fieldErrors('posted', POSTED_FIELDS, {}, false);
+    $('pickup-days')?.replaceChildren();
+    $('pickup-windows')?.replaceChildren();
+  }
+
   function render(view: Extract<ClubPageView, { active: true }>, token: string) {
+    if (token !== currentToken) clearForms();
     currentToken = token;
     $('club-name')!.textContent = view.club.name;
     $('club-summary')!.textContent = clubSummary(view);
@@ -392,13 +410,14 @@ const days = siteData.pricing.turnaroundDays;
       });
       if (mine !== loads) return;
       // Only "not found" means the link isn't valid; anything else is a passing problem.
-      if (!res.ok) return ask(res.status === 404 ? 'invalid' : 'error');
+      // After a form was sent (quiet), a passing problem keeps the page as it is: what was sent is recorded.
+      if (!res.ok) return quiet && res.status !== 404 ? undefined : ask(res.status === 404 ? 'invalid' : 'error');
       const view = (await res.json()) as ClubPageView;
       if (mine !== loads) return;
       if (!view.active) return only('club-inactive');
       render(view, token);
     } catch {
-      if (mine === loads) ask('error');
+      if (mine === loads && !quiet) ask('error');
     }
   }
 
