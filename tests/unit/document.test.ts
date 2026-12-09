@@ -67,6 +67,8 @@ describe('club invoices (SCRUM-85)', () => {
     const adjusted = clubPaymentLines({ ...base, balanceCents: -2000, adjustments: [{ number: 'PMP-CN-0007', issuedOn: '2026-11-06', totalCents: 2000 }] });
     expect(adjusted).toMatchObject({ adjustments: ['PMP-CN-0007 of 6 November 2026: invoice reduced by A$20.00'], balance: 'Paid over the invoice: A$20.00, which we’ll refund' });
     expect(clubPaymentLines({ ...base, balanceCents: 0, adjustments: [{ number: 'PMP-CN-0007', issuedOn: '2026-11-06', totalCents: 2000 }] }).balance).toBe('Nothing more to pay.');
+    // Overpaid with neither (a second payment): still said, as on the club page.
+    expect(clubPaymentLines({ ...base, balanceCents: -500 }).balance).toBe('Paid over the invoice: A$5.00, which we’ll refund');
   });
 
   it('SCRUM-116: an invoice settled by an adjustment note says so', () => {

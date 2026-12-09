@@ -67,7 +67,7 @@ export function clubPaymentLines(v: ClubInvoiceView): { payments: string[]; refu
   const refunds = (v.refunds ?? []).map((r) => `${documentMoney(r.amountCents)} paid back by ${r.method} on ${calendarDate(r.refundedOn)}`);
   const adjustments = (v.adjustments ?? []).map((a) => `${a.number} of ${calendarDate(a.issuedOn)}: invoice reduced by ${documentMoney(a.totalCents)}`);
   const owing = v.balanceCents ?? 0;
-  const balance = !refunds.length && !adjustments.length
+  const balance = !refunds.length && !adjustments.length && owing >= 0
     ? null
     : owing > 0 ? `Still to pay: ${documentMoney(owing)}` : owing < 0 ? `Paid over the invoice: ${documentMoney(-owing)}, which we’ll refund` : 'Nothing more to pay.';
   return { payments: (v.payments ?? []).map((p) => `${documentMoney(p.amountCents)} by ${p.method} on ${calendarDate(p.paidOn)}`), refunds, adjustments, balance };

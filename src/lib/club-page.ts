@@ -117,7 +117,8 @@ export function clubSummary(v: Extract<ClubPageView, { active: true }>): string 
   if (v.batches.length === 0) return 'No batches yet. Once we’ve picked up or received your paddles, the batch shows here.';
   const coming = v.batches.filter((b) => b.status === 'expected').length;
   const open = v.batches.filter((b) => !b.returnedOn && b.status !== 'expected').length;
-  const owing = v.batches.reduce((sum, b) => sum + (b.invoice?.balanceCents ?? 0), 0);
+  // Only what is owed: an overpaid invoice (SCRUM-101, SCRUM-116) is refunded, never set against another.
+  const owing = v.batches.reduce((sum, b) => sum + Math.max(0, b.invoice?.balanceCents ?? 0), 0);
   const parts = [open === 0 ? (coming ? 'Nothing is with us yet.' : 'Every batch is back with you.') : `${open} ${open === 1 ? 'batch is' : 'batches are'} with us.`];
   if (coming) parts.push(`${coming} ${coming === 1 ? 'box is' : 'boxes are'} on the way to us.`);
   if (owing > 0) parts.push(`${documentMoney(owing)} to pay.`);

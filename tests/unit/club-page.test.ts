@@ -51,6 +51,13 @@ describe('the club page', () => {
     expect(over.invoice).toMatchObject({ owing: 'A$20.00 paid over the invoice, which we’ll refund', linkText: 'View or print' });
   });
 
+  it('the summary counts only what is owed: an overpaid invoice is never set against another', () => {
+    const base = { active: true as const, club: { name: 'Inner West PC' }, canPayByCard: false, test: false };
+    const owes = batch({ status: 'invoiced', invoice: { number: 'PMP-INV-0042', totalCents: 10000, balanceCents: 10000 } });
+    const over = batch({ reference: 'PMPB-OVER1', status: 'paid', invoice: { number: 'PMP-INV-0043', totalCents: 10000, balanceCents: -2000 } });
+    expect(clubSummary({ ...base, batches: [owes, over] })).toContain('A$100.00 to pay.');
+  });
+
   it('sums up what is open and owing', () => {
     const base = { active: true as const, club: { name: 'Inner West PC' }, canPayByCard: false, test: false };
     expect(clubSummary({ ...base, batches: [] })).toMatch(/^No batches yet/);
