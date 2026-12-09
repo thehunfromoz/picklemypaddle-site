@@ -1,0 +1,28 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Banner from '../../components/Banner.astro';
+import { descriptionOf, helpPages, titleOf } from '../../lib/help';
+
+const pages = await helpPages();
+---
+
+<BaseLayout title="Help" description="How ordering, paying and posting your paddle works, with the emails and order page you see at each step.">
+  <Banner title="Help" intro="How an order works, from sending your paddle to getting it back." />
+  <section class="py-section">
+    <div class="mx-auto max-w-3xl px-4 sm:px-6">
+      <ul class="space-y-6" data-testid="help-pages">
+        {
+          pages.map((p) => (
+            <li>
+              <a href={`/help/${p.id}`} class="font-heading text-h3 font-bold text-primary hover:text-primary-dark">{titleOf(p)}</a>
+              <p class="mt-1 text-text-muted">{descriptionOf(p)}</p>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="mt-10 text-text-muted">
+        Can't find what you need? Email <a href="mailto:sales@picklemypaddle.com" class="font-medium text-primary hover:text-primary-dark">sales@picklemypaddle.com</a> with your order reference.
+      </p>
+    </div>
+  </section>
+</BaseLayout>

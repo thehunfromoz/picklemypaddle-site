@@ -1,0 +1,29 @@
+---
+// One customer help page (SCRUM-121), rendered from the Markdown in src/content/help.
+import { render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { descriptionOf, helpPages, titleOf, type HelpEntry } from '../../lib/help';
+
+export async function getStaticPaths() {
+  return (await helpPages()).map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+}
+
+const { entry } = Astro.props as { entry: HelpEntry };
+const { Content } = await render(entry);
+---
+
+<BaseLayout title={titleOf(entry)} description={descriptionOf(entry)}>
+  <section class="py-12 sm:py-14">
+    <div class="mx-auto max-w-3xl px-4 sm:px-6">
+      <nav aria-label="Breadcrumb" class="mb-6 text-sm">
+        <a href="/help" class="font-medium text-primary hover:text-primary-dark">&larr; Help</a>
+      </nav>
+      <article
+        class="prose prose-lg max-w-none prose-headings:font-heading prose-a:text-primary prose-img:rounded-lg prose-img:border prose-img:border-border prose-table:block prose-table:overflow-x-auto"
+        data-testid="help-article"
+      >
+        <Content />
+      </article>
+    </div>
+  </section>
+</BaseLayout>

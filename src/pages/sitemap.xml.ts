@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { getCollection } from 'astro:content';
 import { publishedPosts } from '../lib/blog';
 
 // SCRUM-36: /sitemap.xml lists every indexable page once, at exactly its canonical URL (the same
@@ -15,10 +16,13 @@ const pages = Object.keys(import.meta.glob('./**/*.astro'))
 
 export const GET: APIRoute = async ({ site }) => {
   const posts = await publishedPosts();
+  // SCRUM-121: the help pages (dynamic route, so not in `pages`).
+  const helpPages = (await getCollection('help')).map((e) => `/help/${e.id}`);
   const langIndexes = [...new Set(posts.map((p) => p.url.replace(/\/[^/]+$/, '')))];
   const entries: { path: string; lastmod?: Date }[] = [
     ...pages.map((path) => ({ path })),
     ...langIndexes.map((index) => ({ path: `${index}/` })),
+    ...helpPages.map((path) => ({ path: `${path}/` })),
     ...posts.map(({ post, url }) => ({ path: `${url}/`, lastmod: post.data.date })),
   ];
   // Blog index has no [..] in its name, so it is already in `pages`; keep the list sorted and unique.

@@ -21,7 +21,7 @@ test('security headers are set', async ({ request }) => {
 test('pages raise no Content-Security-Policy violations', async ({ page }) => {
   const violations: string[] = [];
   page.on('console', (m) => /Content.Security.Policy/i.test(m.text()) && violations.push(m.text()));
-  for (const path of ['/', '/faq', '/clubs', '/blog']) await page.goto(path);
+  for (const path of ['/', '/faq', '/clubs', '/blog', '/help', '/help/your-order']) await page.goto(path);
   expect(violations).toEqual([]);
 });
 

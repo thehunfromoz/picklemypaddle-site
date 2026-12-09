@@ -28,3 +28,7 @@ for amd64 (production) and arm64 (staging on home-vps1).
   test compares it with integrations `main`, so merge the integrations change first.
 - Copy: Claude drafts, Attila approves on staging; unknown facts are `[To confirm: …]`.
 - `pnpm-workspace.yaml` keeps a 3-day `minimumReleaseAge`; don't remove it (Dependabot, SCRUM-59).
+- **Customer help (SCRUM-121):** `src/content/help/` (pages and `images/`) is a byte-identical copy of integrations
+  `docs/customer-guide/`; `tests/unit/help-parity.test.ts` compares it with that repo's `main` (set `HELP_PARITY_REF`
+  to compare with a branch in review), so merge the integrations change first. Only customer-guide pages are ever
+  copied here, never the admin handbook. Unresolved `[To confirm: …]` in them fail `pnpm check:placeholders` before release.
