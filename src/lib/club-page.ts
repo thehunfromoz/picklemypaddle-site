@@ -17,7 +17,8 @@ export interface ClubPageBatch {
   returnedOn: string | null;
   turnaroundDays: number;
   expectedBackBy: string | null;
-  invoice: { number: string; totalCents: number; balanceCents: number } | null;
+  /** adjustments: SCRUM-116 adjustment notes against the invoice (number and amount only). */
+  invoice: { number: string; totalCents: number; balanceCents: number; adjustments?: { number: string; totalCents: number }[] } | null;
 }
 
 /** SCRUM-96: a pickup request, as the service sends it. */
@@ -78,7 +79,7 @@ export interface BatchCard {
   heading: string;
   status: string;
   facts: [string, string][];
-  invoice: { text: string; owing: string | null; href: string; linkText: string } | null;
+  invoice: { text: string; owing: string | null; href: string; linkText: string; adjustments: { text: string; href: string }[] } | null;
 }
 
 /** One batch as the page shows it. "Pay" is offered only when the service takes cards. */
@@ -99,9 +100,13 @@ export function batchCard(b: ClubPageBatch, token: string, canPayByCard: boolean
     invoice: inv
       ? {
           text: `Invoice ${inv.number}: ${documentMoney(inv.totalCents)}`,
-          owing: inv.balanceCents > 0 ? `${documentMoney(inv.balanceCents)} to pay, due before the batch comes back` : null,
+          owing: inv.balanceCents > 0
+            ? `${documentMoney(inv.balanceCents)} to pay${b.returnedOn ? '' : ', due before the batch comes back'}`
+            : inv.balanceCents < 0 ? `${documentMoney(-inv.balanceCents)} paid over the invoice, which we’ll refund` : null,
           href: clubDocumentUrl(inv.number, token),
           linkText: inv.balanceCents > 0 && canPayByCard ? 'View, print or pay by card' : 'View or print',
+          // SCRUM-116: the club's link opens its adjustment notes too.
+          adjustments: (inv.adjustments ?? []).map((a) => ({ text: `Adjustment note ${a.number}: reduced by ${documentMoney(a.totalCents)}`, href: clubDocumentUrl(a.number, token) })),
         }
       : null,
   };

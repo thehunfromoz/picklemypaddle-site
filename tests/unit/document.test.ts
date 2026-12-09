@@ -48,15 +48,30 @@ describe('a paid invoice’s notes (SCRUM-111)', () => {
 });
 
 describe('club invoices (SCRUM-85)', () => {
-  it('lists the payments received and never a balance line: payment is in full', () => {
+  it('lists the payments received, with no balance line while nothing was paid back or adjusted: payment is in full', () => {
     const base = { sha256: 'x', paid: null, snapshot: {} as DocumentView['snapshot'] };
-    expect(clubPaymentLines({ ...base, balanceCents: 27000, payments: [] })).toEqual({ payments: [] });
+    const none = { refunds: [], adjustments: [], balance: null };
+    expect(clubPaymentLines({ ...base, balanceCents: 27000, payments: [] })).toEqual({ payments: [], ...none });
     expect(clubPaymentLines({ ...base, balanceCents: 0, payments: [{ method: 'cash', amountCents: 27000, paidOn: '2026-11-05' }] }))
-      .toEqual({ payments: ['A$270.00 by cash on 5 November 2026'] });
+      .toEqual({ payments: ['A$270.00 by cash on 5 November 2026'], ...none });
     // An old part payment still in the data shows as a payment, with no "Still owing" line.
     expect(clubPaymentLines({ ...base, balanceCents: 17000, payments: [{ method: 'PayID', amountCents: 10000, paidOn: '2026-11-04' }] }))
-      .toEqual({ payments: ['A$100.00 by PayID on 4 November 2026'] });
-    expect(clubPaymentLines(base)).toEqual({ payments: [] }); // a credit note, or an older service
+      .toEqual({ payments: ['A$100.00 by PayID on 4 November 2026'], ...none });
+    expect(clubPaymentLines(base)).toEqual({ payments: [], ...none }); // a credit note, or an older service
+  });
+
+  it('SCRUM-101 and SCRUM-116: money paid back and adjustment notes, then what is left to pay', () => {
+    const base = { sha256: 'x', paid: null, snapshot: {} as DocumentView['snapshot'], payments: [{ method: 'card', amountCents: 10800, paidOn: '2026-11-04' }] };
+    const refunded = clubPaymentLines({ ...base, balanceCents: 2000, refunds: [{ method: 'card', amountCents: 2000, refundedOn: '2026-11-06' }] });
+    expect(refunded).toEqual({ payments: ['A$108.00 by card on 4 November 2026'], refunds: ['A$20.00 paid back by card on 6 November 2026'], adjustments: [], balance: 'Still to pay: A$20.00' });
+    const adjusted = clubPaymentLines({ ...base, balanceCents: -2000, adjustments: [{ number: 'PMP-CN-0007', issuedOn: '2026-11-06', totalCents: 2000 }] });
+    expect(adjusted).toMatchObject({ adjustments: ['PMP-CN-0007 of 6 November 2026: invoice reduced by A$20.00'], balance: 'Paid over the invoice: A$20.00, which we’ll refund' });
+    expect(clubPaymentLines({ ...base, balanceCents: 0, adjustments: [{ number: 'PMP-CN-0007', issuedOn: '2026-11-06', totalCents: 2000 }] }).balance).toBe('Nothing more to pay.');
+  });
+
+  it('SCRUM-116: an invoice settled by an adjustment note says so', () => {
+    expect(paidLine(view({ kind: 'invoice' }, { on: '2026-11-06', method: 'adjustment note' }))).toBe('Settled in full by adjustment note on 6 November 2026.');
+    expect(paidLine(view({ kind: 'invoice' }, { on: '2026-11-06', method: 'PayID and adjustment note' }))).toBe('Settled in full by PayID and adjustment note on 6 November 2026.');
   });
 
   it('links the club invoice page with the token in the fragment', () => {

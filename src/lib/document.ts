@@ -49,16 +49,28 @@ export interface DocumentView {
   paid: { on: string; method: string } | null;
 }
 
-/** SCRUM-85: a club invoice also says what's been paid towards it. Payment is in full, so there is no balance line (6 Nov 2026). */
+/**
+ * SCRUM-85: a club invoice also says what's been paid towards it. Payment is in full (6 Nov 2026), so
+ * there is a balance line only once money was paid back (SCRUM-101) or part of the invoice was
+ * written off by an adjustment note (SCRUM-116).
+ */
 export interface ClubInvoiceView extends DocumentView {
   balanceCents?: number;
   payments?: { method: string; amountCents: number; paidOn: string }[];
+  refunds?: { method: string; amountCents: number; refundedOn: string }[];
+  adjustments?: { number: string; issuedOn: string; totalCents: number }[];
   canPayByCard?: boolean;
 }
 
-/** The payments made so far, one line each. */
-export function clubPaymentLines(v: ClubInvoiceView): { payments: string[] } {
-  return { payments: (v.payments ?? []).map((p) => `${documentMoney(p.amountCents)} by ${p.method} on ${calendarDate(p.paidOn)}`) };
+/** What has happened to the invoice since it was issued, one line each, and what is owing now. */
+export function clubPaymentLines(v: ClubInvoiceView): { payments: string[]; refunds: string[]; adjustments: string[]; balance: string | null } {
+  const refunds = (v.refunds ?? []).map((r) => `${documentMoney(r.amountCents)} paid back by ${r.method} on ${calendarDate(r.refundedOn)}`);
+  const adjustments = (v.adjustments ?? []).map((a) => `${a.number} of ${calendarDate(a.issuedOn)}: invoice reduced by ${documentMoney(a.totalCents)}`);
+  const owing = v.balanceCents ?? 0;
+  const balance = !refunds.length && !adjustments.length
+    ? null
+    : owing > 0 ? `Still to pay: ${documentMoney(owing)}` : owing < 0 ? `Paid over the invoice: ${documentMoney(-owing)}, which we’ll refund` : 'Nothing more to pay.';
+  return { payments: (v.payments ?? []).map((p) => `${documentMoney(p.amountCents)} by ${p.method} on ${calendarDate(p.paidOn)}`), refunds, adjustments, balance };
 }
 
 /** The printable page of one of an order's documents. */
@@ -119,6 +131,8 @@ export function displayHeading(v: DocumentView): string {
 export function paidLine(v: DocumentView): string | null {
   if (!v.paid) return null;
   if (v.snapshot.kind === 'credit_note') return `Refunded to the card on ${calendarDate(v.paid.on)}.`;
+  // SCRUM-116: written off in part or in full by an adjustment note (the service's documents.ts has the same rule).
+  if (v.paid.method.includes('adjustment note')) return `Settled in full by ${v.paid.method} on ${calendarDate(v.paid.on)}.`;
   return `Paid in full by ${v.paid.method} on ${calendarDate(v.paid.on)}.`;
 }
 

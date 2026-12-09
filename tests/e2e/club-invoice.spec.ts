@@ -193,4 +193,21 @@ test.describe('After paying a club invoice by card', () => {
     await expect(page.getByTestId('paid-pending')).toContainText('Please don’t pay a second time');
     await expect(page.getByTestId('paid-invoice-link')).toBeHidden();
   });
+
+  test('SCRUM-101 and SCRUM-116: what was paid back and the adjustment notes, then what is still to pay', async ({ page }) => {
+    const view = {
+      ...invoice, balanceCents: 2000, canPayByCard: true,
+      payments: [{ method: 'card', amountCents: 124200, paidOn: '2026-11-04' }],
+      refunds: [{ method: 'card', amountCents: 22000, refundedOn: '2026-11-06' }],
+      adjustments: [{ number: 'PMP-CN-0007', issuedOn: '2026-11-06', totalCents: 20000 }],
+    };
+    await page.route('**/api/clubs/invoice', (route) => route.fulfill({ json: view }));
+    await page.goto(`/club/invoice?n=PMP-INV-0042#${TOKEN}`);
+    await expect(page.getByTestId('club-refunds')).toContainText('A$220.00 paid back by card on 6 November 2026');
+    await expect(page.getByTestId('club-adjustments')).toContainText('PMP-CN-0007 of 6 November 2026: invoice reduced by A$200.00');
+    await expect(page.getByTestId('club-balance')).toHaveText('Still to pay: A$20.00');
+    await expect(page.getByTestId('club-pay-now')).toHaveText('Pay A$20.00 by card');
+    const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+    expect(results.violations).toEqual([]);
+  });
 });

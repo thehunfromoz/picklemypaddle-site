@@ -147,6 +147,12 @@ active". Without a token, or with one that isn't valid, the page offers "Email m
 (`deploy/Caddyfile`, exactly `/club`, never `/clubs`) and not in the sitemap. Tags (SCRUM-97) and upcoming
 pickups (SCRUM-96) come later.
 
+**Refunds and adjustments (SCRUM-101, SCRUM-116, decided 9 Dec 2026):** an invoice's adjustment notes are
+listed under it on the club page, each opening with the club's token. The invoice page lists money paid back
+and the adjustment notes, and only then a balance line ("Still to pay", "Nothing more to pay" or "Paid over
+the invoice, which we'll refund"); with neither, payment is in full and there is no balance line, as before.
+Attila's write-off reasons are never sent to the site.
+
 ## Clubs page form (SCRUM-93)
 
 The Clubs page has its own "Talk to us about your club" form (`ClubLeadForm.astro`, `scripts/club-lead.ts`,

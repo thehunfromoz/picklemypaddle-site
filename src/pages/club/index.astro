@@ -386,6 +386,15 @@ const days = siteData.pricing.turnaroundDays;
           a.rel = 'noreferrer';
           p.append(a);
           li.append(p);
+          for (const adj of card.invoice.adjustments) {
+            const ap = el('p', undefined, 'mt-1 text-sm');
+            ap.dataset.testid = 'club-batch-adjustment';
+            const link = el('a', adj.text, 'text-primary underline') as HTMLAnchorElement;
+            link.href = adj.href;
+            link.rel = 'noreferrer';
+            ap.append(link);
+            li.append(ap);
+          }
         }
         return li;
       }),

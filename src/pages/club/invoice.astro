@@ -42,6 +42,16 @@ const clubEmail = 'attila@picklemypaddle.com';
           <h2 class="font-heading text-lg font-bold">Payments received</h2>
           <ul id="club-payment-list" class="mt-2 space-y-1" data-testid="club-payment-list"></ul>
         </div>
+        <div id="club-refunds" class="mt-4 rounded-lg bg-surface p-4" data-testid="club-refunds" hidden>
+          <h2 class="font-heading text-lg font-bold">Paid back to your club</h2>
+          <ul id="club-refund-list" class="mt-2 space-y-1"></ul>
+        </div>
+        <div id="club-adjustments" class="mt-4 rounded-lg bg-surface p-4" data-testid="club-adjustments" hidden>
+          <h2 class="font-heading text-lg font-bold">Adjustments to this invoice</h2>
+          <ul id="club-adjustment-list" class="mt-2 space-y-1"></ul>
+          <p class="mt-2 text-sm text-text-muted">Each adjustment note was emailed to your billing contact.</p>
+        </div>
+        <p id="club-balance" class="mt-4 font-semibold" data-testid="club-balance" hidden></p>
         <p id="club-pay-notice" class="no-print mt-4 rounded-md bg-tint-blue p-3 text-sm" data-testid="club-pay-notice" role="status" hidden></p>
         <div id="club-pay" class="no-print mt-4" data-testid="club-pay" hidden>
           <button type="button" id="club-pay-now" class="btn-primary" data-testid="club-pay-now">Pay by card</button>
@@ -83,19 +93,27 @@ const clubEmail = 'attila@picklemypaddle.com';
     }
   };
 
+  function fillList(id: string, lines: string[]) {
+    document.getElementById(id)!.replaceChildren(
+      ...lines.map((text) => {
+        const li = document.createElement('li');
+        li.textContent = text;
+        return li;
+      }),
+    );
+  }
+
   function renderPayments(v: ClubInvoiceView) {
-    const { payments } = clubPaymentLines(v);
-    if (payments.length) {
-      document.getElementById('club-payment-list')!.replaceChildren(
-        ...payments.map((text) => {
-          const li = document.createElement('li');
-          li.textContent = text;
-          return li;
-        }),
-      );
-    }
-    // Shown and hidden from what the invoice says now. No balance line: payment is in full (6 Nov 2026).
+    const { payments, refunds, adjustments, balance } = clubPaymentLines(v);
+    fillList('club-payment-list', payments);
+    fillList('club-refund-list', refunds);
+    fillList('club-adjustment-list', adjustments);
+    // Shown and hidden from what the invoice says now. A balance line only after a refund or an adjustment (SCRUM-101, SCRUM-116).
     show('club-payments', payments.length > 0);
+    show('club-refunds', refunds.length > 0);
+    show('club-adjustments', adjustments.length > 0);
+    document.getElementById('club-balance')!.textContent = balance ?? '';
+    show('club-balance', balance !== null);
     const pay = document.getElementById('club-pay-now')!;
     pay.textContent = v.balanceCents ? `Pay ${documentMoney(v.balanceCents)} by card` : 'Pay by card';
     show('club-pay', !v.paid && v.canPayByCard === true);
