@@ -10,4 +10,11 @@ const blog = defineCollection({
   schema: ({ image }) => blogSchema(image),
 });
 
-export const collections = { blog };
+// SCRUM-121: customer help. These pages are byte-identical copies of integrations docs/customer-guide/
+// (tests/unit/help-parity.test.ts compares them with that repo's main): change them there first. Only the
+// customer guide is ever copied here: the admin handbook is for the admin and never reaches this site.
+const help = defineCollection({
+  loader: glob({ pattern: '[^_]*.md', base: './src/content/help' }),
+});
+
+export const collections = { blog, help };

@@ -74,6 +74,7 @@ export const siteData = {
     { label: 'Clubs', href: '/clubs' },
     { label: 'FAQ', href: '/faq' },
     { label: 'Blog', href: '/blog' },
+    { label: 'Help', href: '/help' },
     { label: 'About', href: '/about' },
   ],
 
