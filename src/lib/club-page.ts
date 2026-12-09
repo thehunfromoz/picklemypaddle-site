@@ -17,7 +17,8 @@ export interface ClubPageBatch {
   returnedOn: string | null;
   turnaroundDays: number;
   expectedBackBy: string | null;
-  invoice: { number: string; totalCents: number; balanceCents: number } | null;
+  /** adjustments: SCRUM-116 adjustment notes against the invoice (number and amount only). */
+  invoice: { number: string; totalCents: number; balanceCents: number; adjustments?: { number: string; totalCents: number }[] } | null;
 }
 
 /** SCRUM-96: a pickup request, as the service sends it. */
@@ -78,7 +79,7 @@ export interface BatchCard {
   heading: string;
   status: string;
   facts: [string, string][];
-  invoice: { text: string; owing: string | null; href: string; linkText: string } | null;
+  invoice: { text: string; owing: string | null; href: string; linkText: string; adjustments: { text: string; href: string }[] } | null;
 }
 
 /** One batch as the page shows it. "Pay" is offered only when the service takes cards. */
@@ -99,9 +100,13 @@ export function batchCard(b: ClubPageBatch, token: string, canPayByCard: boolean
     invoice: inv
       ? {
           text: `Invoice ${inv.number}: ${documentMoney(inv.totalCents)}`,
-          owing: inv.balanceCents > 0 ? `${documentMoney(inv.balanceCents)} to pay, due before the batch comes back` : null,
+          owing: inv.balanceCents > 0
+            ? `${documentMoney(inv.balanceCents)} to pay${b.returnedOn ? '' : ', due before the batch comes back'}`
+            : inv.balanceCents < 0 ? `${documentMoney(-inv.balanceCents)} paid over the invoice, which we’ll refund` : null,
           href: clubDocumentUrl(inv.number, token),
           linkText: inv.balanceCents > 0 && canPayByCard ? 'View, print or pay by card' : 'View or print',
+          // SCRUM-116: the club's link opens its adjustment notes too.
+          adjustments: (inv.adjustments ?? []).map((a) => ({ text: `Adjustment note ${a.number}: reduced by ${documentMoney(a.totalCents)}`, href: clubDocumentUrl(a.number, token) })),
         }
       : null,
   };
@@ -112,7 +117,8 @@ export function clubSummary(v: Extract<ClubPageView, { active: true }>): string 
   if (v.batches.length === 0) return 'No batches yet. Once we’ve picked up or received your paddles, the batch shows here.';
   const coming = v.batches.filter((b) => b.status === 'expected').length;
   const open = v.batches.filter((b) => !b.returnedOn && b.status !== 'expected').length;
-  const owing = v.batches.reduce((sum, b) => sum + (b.invoice?.balanceCents ?? 0), 0);
+  // Only what is owed: an overpaid invoice (SCRUM-101, SCRUM-116) is refunded, never set against another.
+  const owing = v.batches.reduce((sum, b) => sum + Math.max(0, b.invoice?.balanceCents ?? 0), 0);
   const parts = [open === 0 ? (coming ? 'Nothing is with us yet.' : 'Every batch is back with you.') : `${open} ${open === 1 ? 'batch is' : 'batches are'} with us.`];
   if (coming) parts.push(`${coming} ${coming === 1 ? 'box is' : 'boxes are'} on the way to us.`);
   if (owing > 0) parts.push(`${documentMoney(owing)} to pay.`);

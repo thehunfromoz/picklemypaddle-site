@@ -30,7 +30,7 @@ describe('the club page', () => {
     expect(c.facts).toContainEqual(['Not re-gritted', '1 paddle, not charged']);
     expect(c.invoice).toEqual({
       text: 'Invoice PMP-INV-0042: A$108.00', owing: 'A$108.00 to pay, due before the batch comes back',
-      href: `/club/invoice?n=PMP-INV-0042#${TOKEN}`, linkText: 'View, print or pay by card',
+      href: `/club/invoice?n=PMP-INV-0042#${TOKEN}`, linkText: 'View, print or pay by card', adjustments: [],
     });
     // Card payment off: the link doesn't promise it.
     expect(batchCard(batch({ invoice: { number: 'PMP-INV-0042', totalCents: 10800, balanceCents: 10800 } }), TOKEN, false).invoice!.linkText).toBe('View or print');
@@ -40,6 +40,22 @@ describe('the club page', () => {
     const c = batchCard(batch({ status: 'returned', statusLabel: 'Returned', method: 'post', returnedOn: '2026-12-15', expectedBackBy: null, invoice: { number: 'PMP-INV-0042', totalCents: 10800, balanceCents: 0 } }), TOKEN, true);
     expect(c.facts).toEqual([['Received by post', '7 December 2026: 3 paddles'], ['Posted back', '15 December 2026']]);
     expect(c.invoice).toMatchObject({ owing: null, linkText: 'View or print' });
+  });
+
+  it('SCRUM-116 and SCRUM-101: adjustment notes open with the club’s token; a returned batch owing again, or overpaid', () => {
+    const adjusted = batchCard(batch({ status: 'invoiced', invoice: { number: 'PMP-INV-0042', totalCents: 10800, balanceCents: 8800, adjustments: [{ number: 'PMP-CN-0007', totalCents: 2000 }] } }), TOKEN, false);
+    expect(adjusted.invoice).toMatchObject({ owing: 'A$88.00 to pay, due before the batch comes back', adjustments: [{ text: 'Adjustment note PMP-CN-0007: reduced by A$20.00', href: `/club/invoice?n=PMP-CN-0007#${TOKEN}` }] });
+    const back = batchCard(batch({ status: 'returned', returnedOn: '2026-12-15', expectedBackBy: null, invoice: { number: 'PMP-INV-0042', totalCents: 10800, balanceCents: 2000 } }), TOKEN, true);
+    expect(back.invoice).toMatchObject({ owing: 'A$20.00 to pay', linkText: 'View, print or pay by card' });
+    const over = batchCard(batch({ status: 'paid', invoice: { number: 'PMP-INV-0042', totalCents: 10800, balanceCents: -2000 } }), TOKEN, true);
+    expect(over.invoice).toMatchObject({ owing: 'A$20.00 paid over the invoice, which we’ll refund', linkText: 'View or print' });
+  });
+
+  it('the summary counts only what is owed: an overpaid invoice is never set against another', () => {
+    const base = { active: true as const, club: { name: 'Inner West PC' }, canPayByCard: false, test: false };
+    const owes = batch({ status: 'invoiced', invoice: { number: 'PMP-INV-0042', totalCents: 10000, balanceCents: 10000 } });
+    const over = batch({ reference: 'PMPB-OVER1', status: 'paid', invoice: { number: 'PMP-INV-0043', totalCents: 10000, balanceCents: -2000 } });
+    expect(clubSummary({ ...base, batches: [owes, over] })).toContain('A$100.00 to pay.');
   });
 
   it('sums up what is open and owing', () => {

@@ -9,7 +9,7 @@ const view = {
   active: true, test: true, canPayByCard: true, club: { name: 'Inner West Pickleball Club' },
   batches: [
     { reference: 'PMPB-4K7QX', method: 'pickup', status: 'collected', statusLabel: 'Collected', collectedOn: '2026-12-07', paddleCount: 3, unchangedCount: 0, returnedOn: null, turnaroundDays: 20, expectedBackBy: '2027-01-07', invoice: null },
-    { reference: 'PMPB-9ABCD', method: 'post', status: 'invoiced', statusLabel: 'Invoiced', collectedOn: '2026-12-01', paddleCount: 5, unchangedCount: 1, returnedOn: null, turnaroundDays: 10, expectedBackBy: '2026-12-15', invoice: { number: 'PMP-INV-0042', totalCents: 21600, balanceCents: 21600 } },
+    { reference: 'PMPB-9ABCD', method: 'post', status: 'invoiced', statusLabel: 'Invoiced', collectedOn: '2026-12-01', paddleCount: 5, unchangedCount: 1, returnedOn: null, turnaroundDays: 10, expectedBackBy: '2026-12-15', invoice: { number: 'PMP-INV-0042', totalCents: 21600, balanceCents: 21600, adjustments: [{ number: 'PMP-CN-0007', totalCents: 2000 }] } },
     { reference: 'PMPB-<img src=x onerror=alert(1)>', method: 'pickup', status: 'returned', statusLabel: 'Returned', collectedOn: '2026-11-02', paddleCount: 2, unchangedCount: 0, returnedOn: '2026-11-14', turnaroundDays: 10, expectedBackBy: null, invoice: null },
   ],
 };
@@ -38,6 +38,10 @@ test.describe('Club page', () => {
     await expect(cards.nth(0)).toContainText('7 December 2026: 3 paddles');
     await expect(cards.nth(1)).toContainText('1 December 2026: 5 paddles');
     await expect(cards.nth(1).getByTestId('club-batch-invoice')).toHaveText('Invoice PMP-INV-0042: A$216.00');
+    // SCRUM-116: the adjustment note opens with the club's own link.
+    const adj = cards.nth(1).getByTestId('club-batch-adjustment').getByRole('link');
+    await expect(adj).toHaveText('Adjustment note PMP-CN-0007: reduced by A$20.00');
+    await expect(adj).toHaveAttribute('href', /\/club\/invoice\?n=PMP-CN-0007#[A-Za-z0-9_-]{43}$/);
     await expect(cards.nth(0)).toContainText('Expected back by');
     await expect(cards.nth(0)).toContainText('7 January 2027 (20 business days)');
     await expect(cards.nth(1)).toContainText('Received by post');
