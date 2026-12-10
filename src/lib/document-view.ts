@@ -4,7 +4,7 @@
  * the snapshot or the helpers in ./document; nothing is set as HTML, so text from the service can't
  * become markup.
  */
-import { displayHeading, documentMeta, documentMoney, paidLine, shownNotes, subtotalRows, type DocumentView } from './document';
+import { displayHeading, documentMeta, documentMoney, earlierNotes, paidLine, shownNotes, subtotalRows, type DocumentView } from './document';
 
 const $ = (id: string) => document.getElementById(id);
 const el = (tag: string, text: string, className = '') => {
@@ -18,7 +18,8 @@ export const show = (id: string, on = true) => {
   if (e) e.hidden = !on;
 };
 
-export function renderDocument(v: DocumentView): void {
+/** `linkFor` gives an earlier adjustment note's page (the club invoice page, with the same token); none: no links. */
+export function renderDocument(v: DocumentView, linkFor?: (number: string) => string): void {
   const s = v.snapshot;
   const heading = displayHeading(v);
   document.title = `${heading} ${s.number} · PickleMyPaddle`;
@@ -67,6 +68,21 @@ export function renderDocument(v: DocumentView): void {
   $('doc-total')!.textContent = documentMoney(s.totalCents);
   // A GST-exclusive document shows its GST as a row above the total, so the line would say it twice.
   $('doc-gst')!.textContent = s.subtotalCents === undefined ? s.gstLine : '';
+  const earlier = earlierNotes(s);
+  if (earlier) {
+    $('doc-earlier-heading')!.textContent = earlier.heading;
+    $('doc-earlier-list')!.replaceChildren(
+      ...earlier.notes.map((n) => {
+        const li = document.createElement('li');
+        const num = linkFor ? el('a', n.number, 'font-semibold text-primary underline') : el('span', n.number);
+        if (linkFor) num.setAttribute('href', linkFor(n.number));
+        li.append(num, document.createTextNode(n.text));
+        return li;
+      }),
+    );
+    $('doc-earlier-total')!.textContent = earlier.total;
+  }
+  show('doc-earlier', !!earlier);
   const paid = paidLine(v);
   if (paid) {
     $('doc-paid')!.textContent = paid;
