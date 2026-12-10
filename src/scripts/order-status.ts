@@ -141,6 +141,13 @@ function invalid() {
   show('status-invalid');
 }
 
+/** SCRUM-128: the service says this network has asked too often (429). The link itself is fine. */
+function busy() {
+  show('status-loading', false);
+  show('status-view', false);
+  show('status-busy');
+}
+
 /**
  * SCRUM-82: before going to Stripe, the token is kept in this tab's sessionStorage, so the page
  * Stripe sends the customer back to can find the order again without the token ever going to
@@ -175,6 +182,7 @@ async function load() {
       cache: 'no-store',
       referrerPolicy: 'no-referrer',
     });
+    if (res.status === 429) return busy();
     if (!res.ok) return invalid();
     render((await res.json()) as StatusView);
   } catch {

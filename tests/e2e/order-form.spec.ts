@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { WCAG, fillOrder, jpegSize, mockOrderApi, parseMultipart, pngFile, TOKEN } from './helpers/orders';
@@ -5,6 +7,63 @@ import { WCAG, fillOrder, jpegSize, mockOrderApi, parseMultipart, pngFile, TOKEN
 // The order form wired to the integrations service (SCRUM-65 to 68, SCRUM-40). The service is
 // mocked here, so these run anywhere: astro preview, the image in CI and staging. The real
 // end-to-end order is order-smoke.spec.ts (staging only).
+
+// SCRUM-76: a phone camera writes 5712 × 4284 pixels and an orientation tag. The photo that leaves the browser must be
+// upright (the tag applied, then dropped) and fit 2560 px: a portrait one 1920 × 2560, a landscape one 2560 × 1920.
+// A white block sits at the raw image's top-left: on the portrait photo as held it is the top-right corner.
+test.describe('Camera photos leave the browser upright (SCRUM-76)', () => {
+  // Decoding two 24-megapixel originals can be slow on a CI runner: the default 30 s would cut the 60 s waits short.
+  test.slow();
+  const sendPhoto = async (page: import('@playwright/test').Page, file: string) => {
+    let front: Buffer | undefined;
+    await mockOrderApi(page, {
+      submit: async (route) => {
+        const req = route.request();
+        front = parseMultipart(req.postDataBuffer()!, req.headers()['content-type'] ?? '').find((p) => p.name === 'paddles[0][front]')!.data;
+        await route.fulfill({ status: 201, json: { reference: 'PMP-ABCDE', statusToken: TOKEN, test: true } });
+      },
+    });
+    await page.goto('/#order');
+    await fillOrder(page, { photo: { name: 'camera.jpg', mimeType: 'image/jpeg', buffer: readFileSync(join(process.cwd(), 'tests/e2e/fixtures', file)) } as never });
+    await page.getByRole('button', { name: 'Submit for review' }).click();
+    await expect(page.getByTestId('order-done')).toBeVisible({ timeout: 60_000 });
+    return front!;
+  };
+  /** The mean brightness (0 to 255) of a 100 px square of the JPEG, read back in the browser. */
+  const brightness = (page: import('@playwright/test').Page, jpeg: Buffer, left: number, top: number) =>
+    page.evaluate(
+      async ({ b64, left, top }) => {
+        const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+        const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/jpeg' }), { imageOrientation: 'none' });
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 100;
+        const ctx = canvas.getContext('2d')!;
+        ctx.drawImage(bitmap, left, top, 100, 100, 0, 0, 100, 100);
+        const px = ctx.getImageData(0, 0, 100, 100).data;
+        let sum = 0;
+        for (let i = 0; i < px.length; i += 4) sum += (px[i]! + px[i + 1]! + px[i + 2]!) / 3;
+        return sum / (px.length / 4);
+      },
+      { b64: jpeg.toString('base64'), left, top },
+    );
+
+  test('a portrait iPhone original (orientation 6) is sent upright at 1920 × 2560, with no EXIF left', async ({ page }) => {
+    const photo = await sendPhoto(page, 'camera-portrait-exif6.jpg');
+    expect(jpegSize(photo)).toEqual({ width: 1920, height: 2560 });
+    expect(photo.includes(Buffer.from('Exif'))).toBe(false);
+    // The white block moved from the raw top-left to the top-right; the top-left is plain blue.
+    expect(await brightness(page, photo, 1920 - 150, 20)).toBeGreaterThan(230);
+    expect(await brightness(page, photo, 20, 20)).toBeLessThan(150);
+  });
+
+  test('a landscape original (no rotation) is sent at 2560 × 1920 with the block still top-left', async ({ page }) => {
+    const photo = await sendPhoto(page, 'camera-landscape-exif1.jpg');
+    expect(jpegSize(photo)).toEqual({ width: 2560, height: 1920 });
+    expect(photo.includes(Buffer.from('Exif'))).toBe(false);
+    expect(await brightness(page, photo, 20, 20)).toBeGreaterThan(230);
+    expect(await brightness(page, photo, 2560 - 150, 20)).toBeLessThan(150);
+  });
+});
 
 test.describe('Order form → /api/orders', () => {
   test('sends to /api/orders, shrinks photos to a 2560 px JPEG first, then shows the reference, TEST wording and status link', async ({ page }) => {

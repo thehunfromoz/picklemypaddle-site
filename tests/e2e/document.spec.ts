@@ -80,6 +80,28 @@ test.describe('Printable receipts', () => {
     expect(calls).toBe(1);
   });
 
+  // SCRUM-128: the service limits lookups per network. A 429 is not a bad link, so the page must not say it is.
+  test('too many lookups from this network says to wait; a bad link still says it is not valid (SCRUM-128)', async ({ page }) => {
+    let status = 429;
+    await page.route('**/api/orders/document', (route) =>
+      status === 429
+        ? route.fulfill({ status, headers: { 'Retry-After': '3000' }, json: { error: 'rate_limited', message: 'Please try again later.', retryAfter: 3000 } })
+        : route.fulfill({ status, json: { error: 'invalid_link' } }),
+    );
+    await page.goto(`/order/document?n=PMP-INV-0001#${TOKEN}`);
+    await expect(page.getByTestId('doc-busy')).toBeVisible();
+    await expect(page.getByTestId('doc-busy')).toContainText('Your link is fine');
+    await expect(page.getByTestId('doc-invalid')).toBeHidden();
+    await expect(page.getByTestId('doc-loading')).toBeHidden();
+    const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+    expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+
+    status = 404;
+    await page.reload();
+    await expect(page.getByTestId('doc-invalid')).toBeVisible();
+    await expect(page.getByTestId('doc-busy')).toBeHidden();
+  });
+
   test('the status page lists the receipt and credit note, and a refund', async ({ page }) => {
     const view = {
       reference: 'PMP-ABCDE', paddles: [{ brand: 'Selkirk', model: null }], trackingNumber: null, backInPostBy: null, paddlesAhead: null,
