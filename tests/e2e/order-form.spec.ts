@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { WCAG, fillOrder, jpegSize, mockOrderApi, parseMultipart, pngFile, TOKEN } from './helpers/orders';
@@ -23,7 +24,7 @@ test.describe('Camera photos leave the browser upright (SCRUM-76)', () => {
       },
     });
     await page.goto('/#order');
-    await fillOrder(page, { photo: { name: 'camera.jpg', mimeType: 'image/jpeg', buffer: readFileSync(new URL(`./fixtures/${file}`, import.meta.url)) } as never });
+    await fillOrder(page, { photo: { name: 'camera.jpg', mimeType: 'image/jpeg', buffer: readFileSync(join(process.cwd(), 'tests/e2e/fixtures', file)) } as never });
     await page.getByRole('button', { name: 'Submit for review' }).click();
     await expect(page.getByTestId('order-done')).toBeVisible({ timeout: 60_000 });
     return front!;
