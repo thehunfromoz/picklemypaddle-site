@@ -11,6 +11,8 @@ import { WCAG, fillOrder, jpegSize, mockOrderApi, parseMultipart, pngFile, TOKEN
 // upright (the tag applied, then dropped) and fit 2560 px: a portrait one 1920 × 2560, a landscape one 2560 × 1920.
 // A white block sits at the raw image's top-left: on the portrait photo as held it is the top-right corner.
 test.describe('Camera photos leave the browser upright (SCRUM-76)', () => {
+  // Decoding two 24-megapixel originals can be slow on a CI runner: the default 30 s would cut the 60 s waits short.
+  test.slow();
   const sendPhoto = async (page: import('@playwright/test').Page, file: string) => {
     let front: Buffer | undefined;
     await mockOrderApi(page, {
