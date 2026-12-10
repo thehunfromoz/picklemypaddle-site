@@ -128,6 +128,11 @@ const replyTime = siteData.pricing.replyTime;
         </p>
       </div>
 
+      <!-- SCRUM-128: too many lookups from this network in the last hour. The link is fine, so don't say it isn't. -->
+      <p id="status-busy" class="mt-6 rounded-md border border-primary bg-surface p-4" data-testid="status-busy" role="alert" hidden>
+        We’ve had a lot of requests from your network. Your link is fine: wait a few minutes, then reload this page.
+      </p>
+
       <div id="status-invalid" class="mt-6 space-y-6" data-testid="status-invalid" hidden>
         <p class="rounded-md border border-primary bg-surface p-4" role="alert">This link isn’t valid or has expired.</p>
         <form id="links-form" class="space-y-4 rounded-lg bg-surface p-6" novalidate>

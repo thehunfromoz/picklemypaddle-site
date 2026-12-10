@@ -93,6 +93,37 @@ test.describe('Order status page', () => {
     expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
   });
 
+  // SCRUM-128: the service limits lookups per network. A 429 is not a bad link, so the page must not say it is.
+  test('too many lookups from this network says to wait, and keeps the link usable; a bad link still says so (SCRUM-128)', async ({ page }) => {
+    let status = 429;
+    await page.route('**/api/orders/status', (route) =>
+      status === 429
+        ? route.fulfill({ status, headers: { 'Retry-After': '3000' }, json: { error: 'rate_limited', message: 'We’ve received a lot of requests from you recently. Please try again later.', retryAfter: 3000 } })
+        : route.fulfill({ json: view }),
+    );
+    await page.goto(`/order/status#${TOKEN}`);
+    await expect(page.getByTestId('status-busy')).toBeVisible();
+    await expect(page.getByTestId('status-busy')).toContainText('Your link is fine');
+    await expect(page.getByTestId('status-invalid')).toBeHidden();
+    await expect(page.getByTestId('status-view')).toBeHidden();
+    await expect(page.getByTestId('status-loading')).toBeHidden();
+    const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+    expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+
+    // After the wait, the same link works: reloading shows the order.
+    status = 200;
+    await page.reload();
+    await expect(page.getByTestId('status-reference')).toHaveText('PMP-ABCDE');
+    await expect(page.getByTestId('status-busy')).toBeHidden();
+
+    // A link the service doesn't know is still "not valid".
+    await page.unroute('**/api/orders/status');
+    await page.route('**/api/orders/status', (route) => route.fulfill({ status: 404, json: { error: 'invalid_link' } }));
+    await page.reload();
+    await expect(page.getByTestId('status-invalid')).toBeVisible();
+    await expect(page.getByTestId('status-busy')).toBeHidden();
+  });
+
   test('a malformed or missing token never calls the service', async ({ page }) => {
     let called = false;
     await page.route('**/api/orders/status', async (route) => {

@@ -20,6 +20,11 @@ const email = siteData.contact.email;
     <div class="mx-auto max-w-3xl px-4 sm:px-6 print:max-w-none print:px-0">
       <p id="doc-loading" class="text-text-muted" data-testid="doc-loading" role="status">Loading your document…</p>
 
+      <!-- SCRUM-128: too many lookups from this network in the last hour. The link is fine. -->
+      <p id="doc-busy" class="rounded-md border border-primary bg-surface p-4" data-testid="doc-busy" role="alert" hidden>
+        We’ve had a lot of requests from your network. Your link is fine: wait a few minutes, then reload this page.
+      </p>
+
       <div id="doc-invalid" class="rounded-lg bg-surface p-6" data-testid="doc-invalid" hidden>
         <h1 class="font-heading text-h3 font-bold">This link isn’t valid or has expired</h1>
         <p class="mt-3">
@@ -65,6 +70,11 @@ const email = siteData.contact.email;
     show('doc-invalid');
   }
 
+  function busy() {
+    show('doc-loading', false);
+    show('doc-busy');
+  }
+
   async function load() {
     const params = documentParams(location.search, location.hash);
     if (!params) return invalid();
@@ -76,6 +86,7 @@ const email = siteData.contact.email;
         cache: 'no-store',
         referrerPolicy: 'no-referrer',
       });
+      if (res.status === 429) return busy();
       if (!res.ok) return invalid();
       renderDocument((await res.json()) as DocumentView);
       (document.getElementById('doc-back') as HTMLAnchorElement).href = `/order/status#${params.token}`;
