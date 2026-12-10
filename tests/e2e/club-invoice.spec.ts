@@ -219,8 +219,11 @@ test.describe('After paying a club invoice by card', () => {
     const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
     expect(results.violations).toEqual([]);
     // The link opens the earlier note with the same token (in the fragment, sent in the body).
-    await page.getByRole('link', { name: 'PMP-CN-0001' }).click();
-    await expect(page).toHaveURL(`/club/invoice?n=PMP-CN-0001#${TOKEN}`);
+    const earlier = page.getByRole('link', { name: 'PMP-CN-0001' });
+    await expect(earlier).toHaveAttribute('href', `/club/invoice?n=PMP-CN-0001#${TOKEN}`);
+    await earlier.click();
+    // Caddy (the container run) adds the directory's trailing slash; the preview server doesn't.
+    await expect(page).toHaveURL(new RegExp(`/club/invoice/?\\?n=PMP-CN-0001#${TOKEN}$`));
     await expect(page.getByTestId('doc-total')).toHaveText('A$20.00');
     await expect(page.getByTestId('doc-earlier')).toBeHidden();
     expect(asked.at(-1)).toEqual({ token: TOKEN, number: 'PMP-CN-0001' });
