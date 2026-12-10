@@ -194,6 +194,41 @@ test.describe('After paying a club invoice by card', () => {
     await expect(page.getByTestId('paid-invoice-link')).toBeHidden();
   });
 
+  test('SCRUM-116 UAT: a later credit note lists the earlier one with a link (same token) and the total credited', async ({ page }) => {
+    const later = {
+      sha256: 'n2', paid: null,
+      snapshot: {
+        ...snapshot, number: 'PMP-CN-0002', kind: 'credit_note', heading: 'Credit note', refersTo: { number: 'PMP-INV-0042', issuedOn: '2026-11-04' },
+        earlierNotes: [{ number: 'PMP-CN-0001', issuedOn: '2026-12-09', totalCents: 2000 }], totalCreditedCents: 5400,
+        lines: [{ description: 'Adjustment to: Paddle re-grit', quantity: 1, unitCents: 3400, amountCents: 3400 }], totalCents: 3400, dueOn: undefined,
+        notes: ['This reduces the amount of invoice PMP-INV-0042.'],
+      },
+    };
+    const first = { ...later, sha256: 'n1', snapshot: { ...later.snapshot, number: 'PMP-CN-0001', earlierNotes: undefined, totalCreditedCents: undefined, totalCents: 2000 } };
+    const asked: unknown[] = [];
+    await page.route('**/api/clubs/invoice', async (route) => {
+      const body = route.request().postDataJSON() as { number: string };
+      asked.push(body);
+      await route.fulfill({ json: body.number === 'PMP-CN-0001' ? first : later });
+    });
+    await page.goto(`/club/invoice?n=PMP-CN-0002#${TOKEN}`);
+    await expect(page.getByTestId('doc-earlier')).toContainText('Earlier credit notes on this invoice');
+    await expect(page.getByTestId('doc-earlier')).toContainText('PMP-CN-0001 of 9 December 2026: A$20.00');
+    await expect(page.getByTestId('doc-earlier-total')).toHaveText('Total credited on this invoice: A$54.00');
+    await expect(page.getByTestId('doc-total')).toHaveText('A$34.00');
+    const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+    expect(results.violations).toEqual([]);
+    // The link opens the earlier note with the same token (in the fragment, sent in the body).
+    const earlier = page.getByRole('link', { name: 'PMP-CN-0001' });
+    await expect(earlier).toHaveAttribute('href', `/club/invoice?n=PMP-CN-0001#${TOKEN}`);
+    await earlier.click();
+    // Caddy (the container run) adds the directory's trailing slash; the preview server doesn't.
+    await expect(page).toHaveURL(new RegExp(`/club/invoice/?\\?n=PMP-CN-0001#${TOKEN}$`));
+    await expect(page.getByTestId('doc-total')).toHaveText('A$20.00');
+    await expect(page.getByTestId('doc-earlier')).toBeHidden();
+    expect(asked.at(-1)).toEqual({ token: TOKEN, number: 'PMP-CN-0001' });
+  });
+
   test('SCRUM-101 and SCRUM-116: what was paid back and the adjustment notes, then what is still to pay', async ({ page }) => {
     const view = {
       ...invoice, balanceCents: 2000, canPayByCard: true,

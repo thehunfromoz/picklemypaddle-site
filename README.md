@@ -153,6 +153,12 @@ and the adjustment notes, and only then a balance line ("Still to pay", "Nothing
 the invoice, which we'll refund"); with neither, payment is in full and there is no balance line, as before.
 Attila's write-off reasons are never sent to the site.
 
+**Earlier notes on a later one (SCRUM-116 UAT, 10 Dec 2026):** a note issued after others on the same invoice
+lists them ("Earlier credit notes on this invoice", or adjustment notes once GST-registered), each linking to
+its own page with the same token, and "Total credited on this invoice", all from the frozen note
+(`earlierNotes`, `totalCreditedCents`). First notes and older notes show neither. The service shows a batch
+written off in full with nothing paid as "Settled" (its `statusLabel`); the site shows the label as sent.
+
 ## Clubs page form (SCRUM-93)
 
 The Clubs page has its own "Talk to us about your club" form (`ClubLeadForm.astro`, `scripts/club-lead.ts`,

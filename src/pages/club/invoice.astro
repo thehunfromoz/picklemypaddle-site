@@ -78,7 +78,7 @@ const clubEmail = 'attila@picklemypaddle.com';
 </style>
 
 <script>
-  import { clubPaymentLines, documentMoney, documentParams, type ClubInvoiceView } from '../../lib/document';
+  import { clubDocumentUrl, clubPaymentLines, documentMoney, documentParams, type ClubInvoiceView } from '../../lib/document';
   import { renderDocument, show } from '../../lib/document-view';
   import { CLUB_PAY_KEY, clubPayMemory, isCheckoutUrl } from '../../lib/payment';
 
@@ -150,7 +150,8 @@ const clubEmail = 'attila@picklemypaddle.com';
       });
       if (!res.ok) return invalid();
       const view = (await res.json()) as ClubInvoiceView;
-      renderDocument(view);
+      const token = params.token;
+      renderDocument(view, (number) => clubDocumentUrl(number, token));
       renderPayments(view);
     } catch {
       invalid();

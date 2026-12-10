@@ -31,6 +31,9 @@ export interface DocumentSnapshot {
   buyer: { name: string; abn?: string; address?: string };
   reference: string;
   refersTo?: { number: string; issuedOn: string };
+  /** SCRUM-116 UAT: a later adjustment note's earlier notes on the same invoice, and the total credited with it. */
+  earlierNotes?: { number: string; issuedOn: string; totalCents: number }[];
+  totalCreditedCents?: number;
   lines: DocumentLine[];
   /** GST-exclusive documents: the lines' sum before GST. */
   subtotalCents?: number;
@@ -71,6 +74,19 @@ export function clubPaymentLines(v: ClubInvoiceView): { payments: string[]; refu
     ? null
     : owing > 0 ? `Still to pay: ${documentMoney(owing)}` : owing < 0 ? `Paid over the invoice: ${documentMoney(-owing)}, which we’ll refund` : 'Nothing more to pay.';
   return { payments: (v.payments ?? []).map((p) => `${documentMoney(p.amountCents)} by ${p.method} on ${calendarDate(p.paidOn)}`), refunds, adjustments, balance };
+}
+
+/**
+ * SCRUM-116 UAT: on a later adjustment note, the earlier notes on the same invoice (each with its number,
+ * for a link) and the total credited. Null when the note lists none (a first note, or one issued before).
+ */
+export function earlierNotes(s: DocumentSnapshot): { heading: string; notes: { number: string; text: string }[]; total: string } | null {
+  if (s.kind !== 'credit_note' || !s.earlierNotes?.length) return null;
+  return {
+    heading: `Earlier ${s.heading.toLowerCase()}s on this invoice`,
+    notes: s.earlierNotes.map((n) => ({ number: n.number, text: ` of ${calendarDate(n.issuedOn)}: ${documentMoney(n.totalCents)}` })),
+    total: `Total credited on this invoice: ${documentMoney(s.totalCreditedCents ?? s.totalCents)}`,
+  };
 }
 
 /** The printable page of one of an order's documents. */

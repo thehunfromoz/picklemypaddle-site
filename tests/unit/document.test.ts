@@ -1,6 +1,6 @@
 /** Website side of SCRUM-84: the printable receipt's address and wording helpers. */
 import { describe, expect, it } from 'vitest';
-import { calendarDate, clubDocumentUrl, clubPaymentLines, displayHeading, documentMeta, documentMoney, documentParams, documentUrl, paidLine, shownNotes, subtotalRows, THANK_YOU_NOTE, type DocumentView } from '../../src/lib/document';
+import { calendarDate, clubDocumentUrl, clubPaymentLines, displayHeading, documentMeta, documentMoney, documentParams, documentUrl, earlierNotes, paidLine, shownNotes, subtotalRows, THANK_YOU_NOTE, type DocumentView } from '../../src/lib/document';
 
 const TOKEN = 'T'.repeat(43);
 const view = (over: Partial<DocumentView['snapshot']> = {}, paid: DocumentView['paid'] = { on: '2026-11-03', method: 'card' }): DocumentView => ({
@@ -11,6 +11,23 @@ const view = (over: Partial<DocumentView['snapshot']> = {}, paid: DocumentView['
     seller: { name: 'PickleMyPaddle', abn: '[To confirm: ABN]', email: 'info@picklemypaddle.com', website: 'www.picklemypaddle.com' },
     buyer: { name: 'Sam Player' }, reference: 'PMP-ABCDE', lines: [], totalCents: 7170, gstCents: 0, gstLine: 'No GST has been charged', notes: [], ...over,
   },
+});
+
+describe('earlier adjustment notes on a later one (SCRUM-116 UAT)', () => {
+  const note = { kind: 'credit_note' as const, heading: 'Credit note' as const, number: 'PMP-CN-0002', totalCents: 3400 };
+  it('lists each earlier note and the total credited, from the frozen note', () => {
+    expect(earlierNotes(view({ ...note, earlierNotes: [{ number: 'PMP-CN-0001', issuedOn: '2026-12-09', totalCents: 2000 }], totalCreditedCents: 5400 }).snapshot)).toEqual({
+      heading: 'Earlier credit notes on this invoice',
+      notes: [{ number: 'PMP-CN-0001', text: ' of 9 December 2026: A$20.00' }],
+      total: 'Total credited on this invoice: A$54.00',
+    });
+    expect(earlierNotes(view({ ...note, heading: 'Adjustment note', earlierNotes: [{ number: 'PMP-CN-0001', issuedOn: '2026-12-09', totalCents: 1100 }], totalCreditedCents: 2200 }).snapshot)?.heading).toBe('Earlier adjustment notes on this invoice');
+  });
+  it('nothing for a first note, a note from before, or an invoice', () => {
+    expect(earlierNotes(view(note).snapshot)).toBeNull();
+    expect(earlierNotes(view({ ...note, earlierNotes: [] }).snapshot)).toBeNull();
+    expect(earlierNotes(view({ kind: 'invoice', earlierNotes: [{ number: 'PMP-CN-0001', issuedOn: '2026-12-09', totalCents: 1 }] }).snapshot)).toBeNull();
+  });
 });
 
 describe('printable documents', () => {
