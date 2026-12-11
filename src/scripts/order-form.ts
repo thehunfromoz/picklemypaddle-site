@@ -19,7 +19,7 @@ import { DISCOUNT_REFUSED, isDiscountCodeShape, normaliseDiscountCode } from '..
 import { attachCombobox } from './combobox';
 import { loadPricing } from './pricing';
 import { shrinkPhoto } from './photo-resize';
-import { photoHint } from '../lib/photo-hint';
+import { imageSize, photoHint, SIZE_HEADER_BYTES } from '../lib/photo-hint';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T | null;
 
@@ -89,12 +89,11 @@ if (form && list && tpl && addBtn && estimate && status && done) {
 
   // ── Photo size hint (SCRUM-132): a hint only; it never blocks the order or changes the file ──
   const reading = new WeakMap<HTMLInputElement, number>();
+  // The size comes from the file's first bytes, never a decode: decoding a 48 MP phone photo just to
+  // read its size takes about 190 MB, enough for iOS to kill the tab and lose the form.
   const readSize = async (file: File): Promise<{ width: number; height: number } | null> => {
     try {
-      const bitmap = await createImageBitmap(file);
-      const size = { width: bitmap.width, height: bitmap.height };
-      bitmap.close();
-      return size;
+      return imageSize(new Uint8Array(await file.slice(0, SIZE_HEADER_BYTES).arrayBuffer()));
     } catch {
       return null; // an odd file or an old browser: no hint, nothing else changes
     }
@@ -105,8 +104,8 @@ if (form && list && tpl && addBtn && estimate && status && done) {
     const box = $(`${input.id}-hint`);
     if (!box) return;
     const show = (text: string | null) => {
+      // The box is a live region that is always there (never hidden), so a new hint is announced.
       box.textContent = text ?? '';
-      box.hidden = !text;
     };
     const file = input.files?.[0];
     const turn = (reading.get(input) ?? 0) + 1;
