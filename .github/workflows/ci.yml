@@ -34,7 +34,7 @@ jobs:
 
   image:
     needs: [checks, secrets]
-    uses: thehunfromoz/picklemypaddle-infra/.github/workflows/image.yml@main
+    uses: thehunfromoz/picklemypaddle-infra/.github/workflows/image.yml@scrum-110-multiarch-cleanup
     permissions:
       contents: read
       packages: write
@@ -49,6 +49,7 @@ jobs:
       # SCRUM-107: amd64 for the VPS, arm64 for the Mac Studio staging VM (home-vps1). The amd64 image
       # is the one tested and scanned; arm64 is built on every run and published with it.
       platforms: linux/amd64,linux/arm64
+      prune-dry-run: true
       extra-image-builds: |
         picklemypaddle-site-smoke:test=tests/smoke/Dockerfile
         picklemypaddle-site-editor:test=Dockerfile.editor

@@ -33,6 +33,9 @@ COPY --from=build /app/dist /srv
 # Which commit is live: http://<host>/version.txt (set by CI; "dev" for local builds).
 ARG GIT_SHA=dev
 RUN printf '%s\n' "$GIT_SHA" > /srv/version.txt
+# SCRUM-110 TEST ONLY (draft PR, never merged): an arm64-only vulnerable package for the arm64 scan.
+ARG TARGETARCH
+RUN if [ "$TARGETARCH" = arm64 ]; then mkdir -p /opt/vuln/node_modules/lodash && printf '{"name":"lodash","version":"4.17.15"}' > /opt/vuln/node_modules/lodash/package.json; fi
 # Runtime settings (see deploy/Caddyfile):
 #   SITE_ADDRESS  ":80" on staging, "www.picklemypaddle.com" in production (auto HTTPS)
 #   ORDER_API_ORIGIN  origin of the integrations service, allowed in connect-src
