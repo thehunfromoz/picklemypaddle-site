@@ -65,6 +65,81 @@ test.describe('Camera photos leave the browser upright (SCRUM-76)', () => {
   });
 });
 
+// SCRUM-132: a photo under 1200 px on its long edge, or a HEIC, gets a hint under it. A hint only: the order still goes.
+test.describe('Photo size hint (SCRUM-132)', () => {
+  test('a small photo shows its size under it, the order still submits, and a bigger photo clears it', async ({ page }) => {
+    let sent = false;
+    await mockOrderApi(page, { submit: async (route) => ((sent = true), route.fulfill({ status: 201, json: { reference: 'PMP-ABCDE', statusToken: TOKEN, test: true } })) });
+    await page.goto('/#order');
+    const note = page.getByTestId('photo-note');
+    await expect(note).toHaveText('Send each photo full size, at least 1,200 pixels on the long side. On a computer, export it from Photos as a JPEG at Full Size; HEIC files can’t be uploaded.');
+    // The live region is there (not hidden) before anything is chosen, so a new hint is announced.
+    await expect(page.locator('#paddles-0-front-hint')).toHaveAttribute('role', 'status');
+    await expect(page.locator('#paddles-0-front-hint')).not.toHaveAttribute('hidden', /.*/);
+    await expect(page.locator('#paddles-0-front-hint')).toBeEmpty();
+    for (const side of ['front', 'back']) {
+      await expect(page.locator(`#paddles-0-${side}`)).toHaveAttribute('aria-describedby', `photo-note paddles-0-${side}-hint paddles-0-${side}-error`);
+    }
+    await fillOrder(page, { photo: pngFile('small.png', 640, 480) });
+    const front = page.locator('#paddles-0-front-hint');
+    await expect(front).toHaveText(/^This photo is small \(640 × 480 pixels\), so we may not see the paddle’s face clearly\./);
+    await expect(front).toHaveAttribute('role', 'status');
+    await expect(page.locator('#paddles-0-back-hint')).toBeVisible();
+    // A hint, never an error.
+    await expect(page.locator('#paddles-0-front')).not.toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator('#paddles-0-front-error')).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Submit for review' })).toBeEnabled();
+    expect((await new AxeBuilder({ page }).include('#order').withTags(WCAG).analyze()).violations).toEqual([]);
+
+    // A big enough photo clears the hint; the other side keeps its own.
+    await page.setInputFiles('#paddles-0-front', pngFile('big.png', 1600, 1200));
+    await expect(front).toBeHidden();
+    await expect(page.locator('#paddles-0-back-hint')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Submit for review' }).click();
+    await expect(page.getByTestId('order-done')).toBeVisible();
+    expect(sent).toBe(true);
+  });
+
+  test('a HEIC shows how to export a JPEG, and the form still refuses it at submit as before', async ({ page }) => {
+    await mockOrderApi(page);
+    await page.goto('/#order');
+    await fillOrder(page);
+    await page.setInputFiles('#paddles-0-front', { name: 'IMG_0001.HEIC', mimeType: 'image/heic', buffer: Buffer.from('not really a heic') });
+    await expect(page.locator('#paddles-0-front-hint')).toContainText('This is a HEIC photo, which we can’t take. On a Mac, open it in Photos and choose File → Export → Export 1 Photo');
+    await page.getByRole('button', { name: 'Submit for review' }).click();
+    await expect(page.locator('#paddles-0-front-error')).toHaveText('The front photo must be a JPEG, PNG or WebP image.');
+  });
+
+  test('a second paddle has its own hints and still one note; clearing a photo clears its hint', async ({ page }) => {
+    await mockOrderApi(page);
+    await page.goto('/#order');
+    await page.getByRole('button', { name: '+ Add another paddle' }).click();
+    await expect(page.getByTestId('photo-note')).toHaveCount(1);
+    await expect(page.locator('#paddles-1-back')).toHaveAttribute('aria-describedby', 'photo-note paddles-1-back-hint paddles-1-back-error');
+    await page.setInputFiles('#paddles-1-back', pngFile('small.png', 800, 600));
+    await expect(page.locator('#paddles-1-back-hint')).toContainText('(800 × 600 pixels)');
+    await expect(page.locator('#paddles-0-back-hint')).toBeEmpty();
+    await page.setInputFiles('#paddles-1-back', []);
+    await expect(page.locator('#paddles-1-back-hint')).toBeEmpty();
+    // A HEIC's advice goes when a good JPEG replaces it.
+    await page.setInputFiles('#paddles-1-front', { name: 'IMG_0002.heic', mimeType: 'image/heic', buffer: Buffer.from('x') });
+    await expect(page.locator('#paddles-1-front-hint')).toContainText('HEIC');
+    await page.setInputFiles('#paddles-1-front', pngFile('ok.png', 1600, 1200));
+    await expect(page.locator('#paddles-1-front-hint')).toBeEmpty();
+  });
+
+  test('a photo the browser can’t read gets no hint', async ({ page }) => {
+    await mockOrderApi(page);
+    await page.goto('/#order');
+    await page.setInputFiles('#paddles-0-front', { name: 'odd.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('not an image') });
+    await page.setInputFiles('#paddles-0-back', pngFile('ok.png', 1200, 900));
+    await expect(page.locator('#paddles-0-back-hint')).toBeHidden();
+    await page.waitForTimeout(300);
+    await expect(page.locator('#paddles-0-front-hint')).toBeHidden();
+  });
+});
+
 test.describe('Order form → /api/orders', () => {
   test('sends to /api/orders, shrinks photos to a 2560 px JPEG first, then shows the reference, TEST wording and status link', async ({ page }) => {
     let sent: { url: string; parts: ReturnType<typeof parseMultipart> } | undefined;
