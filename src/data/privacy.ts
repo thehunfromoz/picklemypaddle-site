@@ -71,7 +71,7 @@ export const privacyPolicy = {
         'Paddle photos: we delete them 12 months after your order is completed.',
         'Orders that do not go ahead (we could not re-grit the paddle, you withdrew it, or we did not hear back): we delete the whole order 12 months after that.',
         'Orders you paid for: we keep the record for 5 years after the order is completed, because tax law requires us to keep business records for that long, then delete it.',
-        'Receipts, invoices and credit notes we issue are tax records too: we keep each one exactly as it was issued for those 5 years. They show the buyer’s name, never an address or email address.',
+        'Receipts, invoices and credit notes we issue are tax records too: we keep each one exactly as it was issued for those 5 years. A receipt or credit note for your order shows your name, never your address or email address. A club’s invoice shows the club’s name and its billing contact and address.',
         'A club that asked to talk to us but did not go ahead: we delete its details 12 months after we last dealt with it.',
         "Requests for a club's private link: we delete them after 14 days.",
         'Our system deletes these automatically each day. Deleted information can remain in our backups for up to 30 days before the backups themselves are deleted.',

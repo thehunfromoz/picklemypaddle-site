@@ -55,6 +55,8 @@ test.describe('FAQ', () => {
     await expect(gst).toHaveCount(1);
     await expect(page.locator('details', { has: gst })).toContainText('How much does it cost?');
     await expect(gst).toHaveText('No GST is charged: we aren’t registered for GST.');
+    // Emails never carry a Stripe link: you pay on the order page (review of site #97).
+    await expect(page.locator('main')).not.toContainText('payment link');
   });
 
   test('says payment comes after the photo check', async ({ page }) => {

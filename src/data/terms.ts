@@ -24,7 +24,7 @@ const contactEmail = siteData.contact.email;
 export const termsOfService = {
   lastUpdated: '11 December 2026',
 
-  sections: <{ heading: string; content: LegalParagraph[] }[]>[
+  sections: [
     {
       heading: 'About these terms',
       content: [
@@ -102,5 +102,5 @@ export const termsOfService = {
         'We may update these terms. The date at the top shows when they last changed, and the version in force when you order is the one that applies to that order.',
       ],
     },
-  ],
+  ] satisfies readonly { heading: string; content: readonly LegalParagraph[] }[],
 } as const;

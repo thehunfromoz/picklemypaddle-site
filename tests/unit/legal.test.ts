@@ -64,7 +64,10 @@ describe('privacy policy: payments (SCRUM-87 AC1)', () => {
 
   it('keeps receipts, invoices and credit notes 5 years as issued, and erasure leaves them as issued', () => {
     expect(keep).toContain('Receipts, invoices and credit notes we issue are tax records too: we keep each one exactly as it was issued for those 5 years.');
-    expect(keep).toContain('never an address or email address');
+    // Documents are frozen snapshots (integrations src/documents/documents.ts): an order's buyer is a name only;
+    // a club invoice's buyer is the club with its billing contact and address.
+    expect(keep).toContain('A receipt or credit note for your order shows your name, never your address or email address.');
+    expect(keep).toContain('A club’s invoice shows the club’s name and its billing contact and address.');
     expect(rights).toContain('The receipts and credit notes we issued you stay exactly as they were issued until then.');
   });
 

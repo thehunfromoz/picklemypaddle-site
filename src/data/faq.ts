@@ -45,11 +45,11 @@ export const faq: { q: string; a: string; gstNote?: true }[] = [
   },
   {
     q: 'What about postage?',
-    a: "Return postage is added when we send your payment link, and depends on how many paddles you send. You pay to post your paddle to us. We recommend a tracked service and sturdy packaging.",
+    a: "Return postage is worked out when we accept your order, depends on how many paddles you send, and is shown on your order page before you pay. You pay to post your paddle to us. We recommend a tracked service and sturdy packaging.",
   },
   {
     q: 'How long does it take?',
-    a: `We reply to your order within ${pricing.replyTime} with the photo check and a payment link, and your paddle is back in the post ${pricing.turnaround}.`,
+    a: `We reply to your order within ${pricing.replyTime} with the photo check and, once we accept your paddle, a link to pay on your order page, and your paddle is back in the post ${pricing.turnaround}.`,
   },
   {
     q: 'How do I track my paddle?',

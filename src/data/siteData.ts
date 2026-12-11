@@ -40,7 +40,7 @@ export const siteData = {
     turnaroundDays: 10,
     /** Shown on the landing page and in the FAQ. */
     turnaround: 'usually within 10 business days of it reaching us, plus postage time each way',
-    /** How quickly we reply to an order with the photo check and payment link. */
+    /** How quickly we reply to an order with the photo check (and, once accepted, the link to pay on the order page). */
     replyTime: '1 business day',
     covers: 'both faces',
   },
