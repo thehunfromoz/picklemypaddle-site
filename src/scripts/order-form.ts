@@ -19,6 +19,7 @@ import { DISCOUNT_REFUSED, isDiscountCodeShape, normaliseDiscountCode } from '..
 import { attachCombobox } from './combobox';
 import { loadPricing } from './pricing';
 import { shrinkPhoto } from './photo-resize';
+import { photoHint } from '../lib/photo-hint';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T | null;
 
@@ -85,6 +86,39 @@ if (form && list && tpl && addBtn && estimate && status && done) {
     refresh();
     if (focus) brand.focus();
   };
+
+  // ── Photo size hint (SCRUM-132): a hint only; it never blocks the order or changes the file ──
+  const reading = new WeakMap<HTMLInputElement, number>();
+  const readSize = async (file: File): Promise<{ width: number; height: number } | null> => {
+    try {
+      const bitmap = await createImageBitmap(file);
+      const size = { width: bitmap.width, height: bitmap.height };
+      bitmap.close();
+      return size;
+    } catch {
+      return null; // an odd file or an old browser: no hint, nothing else changes
+    }
+  };
+  list.addEventListener('change', (e) => {
+    const input = e.target as HTMLInputElement;
+    if (input.type !== 'file') return;
+    const box = $(`${input.id}-hint`);
+    if (!box) return;
+    const show = (text: string | null) => {
+      box.textContent = text ?? '';
+      box.hidden = !text;
+    };
+    const file = input.files?.[0];
+    const turn = (reading.get(input) ?? 0) + 1;
+    reading.set(input, turn); // a later choice wins over a slower earlier read
+    if (!file) return show(null);
+    const quick = photoHint(file, null);
+    if (quick) return show(quick.text);
+    show(null);
+    void readSize(file).then((size) => {
+      if (reading.get(input) === turn) show(photoHint(file, size)?.text ?? null);
+    });
+  });
 
   // ── Discount code (SCRUM-63) ─────────────────────────────────────────────
   const codeInput = $<HTMLInputElement>('discountCode');

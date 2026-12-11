@@ -2,6 +2,7 @@
 import { siteData } from '../../data/siteData';
 import { ACCEPTED_PHOTO_TYPES, AU_STATES, DEFAULT_ORDER_API_URL, MAX_PADDLES } from '../../lib/order';
 import { BRAND_LIST_REVIEWED } from '../../lib/suggest';
+import { PHOTO_NOTE } from '../../lib/photo-hint';
 
 const price = siteData.pricing.regritPerPaddle;
 // SCRUM-68: relative, so one image serves staging, the tailnet and production. An explicitly empty
@@ -13,6 +14,8 @@ const brandListReview = BRAND_LIST_REVIEWED ? undefined : '[To confirm: Attila c
 const field = 'mt-1 block w-full rounded-md border border-border bg-surface px-3 py-2.5 text-base text-text';
 const label = 'block text-sm font-semibold';
 const err = 'mt-1 text-sm font-medium text-[#A12B2B]';
+// SCRUM-132: a hint, never an error: amber, polite, and it doesn't stop the order.
+const hint = 'photo-hint mt-2 rounded-md border border-[#B7791F] bg-[#FFF7E6] p-2 text-sm text-[#6B4200]';
 ---
 
 <section id="order" class="bg-tint-blue py-section">
@@ -128,6 +131,7 @@ const err = 'mt-1 text-sm font-medium text-[#A12B2B]';
       <div class="space-y-4">
         <h3 class="font-heading text-h3 font-bold">Your paddles</h3>
         <p id="paddles-error" class={err} hidden></p>
+        <p id="photo-note" class="text-sm text-text-muted" data-testid="photo-note">{PHOTO_NOTE}</p>
         <div id="paddle-list" class="space-y-4"></div>
         <button type="button" id="add-paddle" class="btn-secondary">+ Add another paddle</button>
         <p class="text-sm text-text-muted" data-testid="estimate-line">
@@ -198,12 +202,14 @@ const err = 'mt-1 text-sm font-medium text-[#A12B2B]';
           </div>
           <div>
             <label for="paddles-__i__-front" class={label}>Photo of the front</label>
-            <input id="paddles-__i__-front" name="paddles[__i__][front]" type="file" accept={accept} required class={field} aria-describedby="paddles-__i__-front-error" />
+            <input id="paddles-__i__-front" name="paddles[__i__][front]" type="file" accept={accept} required class={field} aria-describedby="photo-note paddles-__i__-front-hint paddles-__i__-front-error" />
+            <p id="paddles-__i__-front-hint" class={hint} role="status" data-testid="photo-hint" hidden></p>
             <p id="paddles-__i__-front-error" class={err} hidden></p>
           </div>
           <div>
             <label for="paddles-__i__-back" class={label}>Photo of the back</label>
-            <input id="paddles-__i__-back" name="paddles[__i__][back]" type="file" accept={accept} required class={field} aria-describedby="paddles-__i__-back-error" />
+            <input id="paddles-__i__-back" name="paddles[__i__][back]" type="file" accept={accept} required class={field} aria-describedby="photo-note paddles-__i__-back-hint paddles-__i__-back-error" />
+            <p id="paddles-__i__-back-hint" class={hint} role="status" data-testid="photo-hint" hidden></p>
             <p id="paddles-__i__-back-error" class={err} hidden></p>
           </div>
         </div>
