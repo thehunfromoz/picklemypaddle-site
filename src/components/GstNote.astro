@@ -1,0 +1,23 @@
+---
+/**
+ * The GST sentence (SCRUM-81, SCRUM-87): the wording of the integrations service's GET /api/pricing
+ * (lib/pricing.ts GST_NOTE, parity-tested), as of the build, switched in the browser on the GST date
+ * (scripts/pricing.ts) so nothing needs rewriting or rebuilding on the day. Used by the Pricing
+ * section, the FAQ and the terms.
+ */
+import { siteData } from '../data/siteData';
+import { GST_NOTE, gstNoteOn, sydneyToday } from '../lib/pricing';
+
+const from = siteData.pricing.gstRegisteredFrom;
+const note = gstNoteOn(sydneyToday(new Date()), from);
+---
+
+<span
+  data-testid="gst-note"
+  data-gst-from={from ?? undefined}
+  data-gst-text-registered={from ? GST_NOTE.registered : undefined}>{note}</span>
+
+<script>
+  // Bundled into an external file by Astro, so the CSP keeps script-src 'self'.
+  import '../scripts/pricing';
+</script>

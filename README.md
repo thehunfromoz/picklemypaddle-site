@@ -20,9 +20,10 @@ pnpm dev                 # http://localhost:4321
 
 | What | Where |
 | --- | --- |
-| Prices, how-it-works steps, nav, testimonials | `src/data/siteData.ts` |
+| Prices, how-it-works steps, nav | `src/data/siteData.ts` |
+| Testimonials (with permission; `"incentive": "launch-free-regrit"` for a launch-offer customer adds the footnote, SCRUM-87) | `src/data/testimonials.json` |
 | FAQ | `src/data/faq.ts` |
-| Privacy policy / terms (drafts, need legal review) | `src/data/privacy.ts`, `src/data/terms.ts` |
+| Privacy policy / terms (drafts, need legal review) | `src/data/privacy.ts`, `src/data/terms.ts`; the GST sentence is never typed: it is the service's wording (`src/lib/pricing.ts`, `components/GstNote.astro`, parity-tested) |
 | Blog posts | `src/content/blog/<lang>/<slug>.md` (only `en/` today), or the blog editor below |
 | Colours, fonts, spacing (brand C3b) | `src/styles/theme.css` |
 | Photos | `src/assets/images/{hero,about,gallery}/` (see `src/config/images.ts`) |

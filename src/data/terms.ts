@@ -2,18 +2,27 @@
  * TERMS OF SERVICE: draft by Claude. Not legal advice: have it reviewed
  * before launch. Lines marked [To confirm: …] need decisions.
  *
- * GST: the business is not registered, so prices are stated without GST.
- * tests/unit/legal.test.ts fails if siteData.pricing.gstRegistered is switched
- * on, so this wording gets rewritten (GST-inclusive prices, tax invoices, ABN)
- * once an ABN and GST registration exist.
+ * GST (SCRUM-87): never typed here. The price paragraph ends with the GST
+ * sentence ({ gstNote: true }), the integrations service's own wording, which
+ * switches on the GST date by itself (components/GstNote.astro).
+ *
+ * Payment (SCRUM-82, 83, 84): Pay now on the private order page; one reminder
+ * on day 14 and the lapse on day 30 (integrations PAYMENT_REMINDER_DAYS and
+ * UNPAID_LAPSE_DAYS, compared by tests/unit/pricing-parity.test.ts); refunds
+ * by us, to the card, with a credit note.
  */
+import type { LegalParagraph } from '../lib/legal';
 import { siteData } from './siteData';
 
 const { pricing } = siteData;
+
+/** Days after acceptance: the one payment reminder, and the lapse (the same numbers as the service). */
+export const PAYMENT_REMINDER_DAYS = 14;
+export const UNPAID_LAPSE_DAYS = 30;
 const contactEmail = siteData.contact.email;
 
 export const termsOfService = {
-  lastUpdated: '14 October 2026',
+  lastUpdated: '11 December 2026',
 
   sections: [
     {
@@ -26,16 +35,20 @@ export const termsOfService = {
     {
       heading: 'Ordering and assessment',
       content: [
-        `Submitting the order form is a request, not a contract. We review your photos and email you within ${pricing.replyTime} to accept the paddle, ask questions, or explain why we cannot re-grit it. The contract starts when you pay using the payment link we send. You can cancel at any time before you pay, at no cost.`,
+        `Submitting the order form is a request, not a contract. We review your photos and email you within ${pricing.replyTime} to accept the paddle, ask questions, or explain why we cannot re-grit it. The contract starts when you pay. You can cancel at any time before you pay, at no cost.`,
         "Your photos are a record of the paddle's condition before re-gritting. Please make sure they clearly show the whole face on each side.",
       ],
     },
     {
       heading: 'Price and payment',
       content: [
-        `Re-gritting costs A$${pricing.regritPerPaddle} per paddle, covering ${pricing.covers}, plus return postage, which is calculated for your order and added to your payment link. Prices are in Australian dollars.`,
-        'We are not currently registered for GST, so our prices do not include GST and none is charged. If that changes, we will update these terms and our prices.',
-        'Payment is taken by card through Stripe after we accept your paddle and before you post it.',
+        {
+          text: `Re-gritting costs A$${pricing.regritPerPaddle} per paddle, covering ${pricing.covers}, plus return postage, which we work out for your order when we accept it. Prices are in Australian dollars.`,
+          gstNote: true,
+        },
+        'A discount code applies to the re-grit only, never to return postage. Your order page shows the total to pay, with any discount, before you pay.',
+        'Once we accept your paddle, we email you a link to your private order page. Pay there with Pay now, by card: Stripe takes the payment on its own secure pages, and we never see your card number. Please pay before you post your paddle to us.',
+        `If an accepted order is still unpaid ${PAYMENT_REMINDER_DAYS} days after we accept it, we send you one reminder. If it is still unpaid ${UNPAID_LAPSE_DAYS} days after we accept it, the order lapses: it is closed, you owe nothing, and any discount code you used can be used again. To go ahead after that, place a new order.`,
       ],
     },
     {
@@ -68,6 +81,7 @@ export const termsOfService = {
       content: [
         'If you change your mind after paying but before we start work on your paddle, email us and we will refund your payment in full and post your paddle back to you if we already have it.',
         'Once we have re-gritted a paddle the work cannot be undone, so we cannot refund a change of mind after that point.',
+        'Refunds are made by us, to the card you paid with. We email you a credit note for each refund. A refund usually reaches your account within 5 to 10 business days, depending on your bank.',
         `If you are unhappy with the result, email ${contactEmail} within 14 days of receiving your paddle, with photos. We will look at it promptly and, where our work was not up to standard, re-do it or refund the re-grit fee.`,
         'These terms do not limit your rights under the Australian Consumer Law, including your right to a remedy where a service is not provided with due care and skill.',
       ],
@@ -88,5 +102,5 @@ export const termsOfService = {
         'We may update these terms. The date at the top shows when they last changed, and the version in force when you order is the one that applies to that order.',
       ],
     },
-  ],
+  ] satisfies readonly { heading: string; content: readonly LegalParagraph[] }[],
 } as const;

@@ -7,8 +7,20 @@
  * first name and suburb, and stays hidden until there are at least 3 (MIN_TESTIMONIALS).
  *
  * Anyone can ask for their testimonial to be removed (privacy policy): delete the entry.
+ *
+ * SCRUM-87: someone who had a free re-grit from the launch offer is marked
+ * `"incentive": "launch-free-regrit"` (look up the order's discount code before adding it); the
+ * section then shows a marker linked to LAUNCH_FOOTNOTE. The review form and emails never mention
+ * a reward, so the marker is the only place it appears.
  */
 import data from '../data/testimonials.json';
+
+/** The only incentive there is: a free re-grit from the launch offer's discount codes. */
+export const INCENTIVES = ['launch-free-regrit'] as const;
+export type Incentive = (typeof INCENTIVES)[number];
+
+/** The footnote a marked testimonial links to. */
+export const LAUNCH_FOOTNOTE = 'Received a free re-grit as part of our launch offer.';
 
 export interface Testimonial {
   quote: string;
@@ -24,6 +36,8 @@ export interface Testimonial {
     /** The order it came from, e.g. PMP-7K3QX. */
     reference: string;
   };
+  /** Set when the customer received something for free (SCRUM-87): shown as a marker and footnote. */
+  incentive?: Incentive;
 }
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -45,7 +59,8 @@ export function testimonialProblems(list: unknown): string[] {
     if (p.given !== true) problems.push(`${at}: permission.given must be true (no permission, no testimonial)`);
     if (typeof p.at !== 'string' || !DATE_RE.test(p.at)) problems.push(`${at}: permission.at must be YYYY-MM-DD`);
     if (typeof p.reference !== 'string' || !REFERENCE_RE.test(p.reference)) problems.push(`${at}: permission.reference must be an order reference (PMP-…)`);
-    const extra = Object.keys(t).filter((k) => !['quote', 'firstName', 'suburb', 'date', 'permission'].includes(k));
+    if ('incentive' in t && !(INCENTIVES as readonly unknown[]).includes(t.incentive)) problems.push(`${at}: incentive must be one of ${INCENTIVES.join(', ')}`);
+    const extra = Object.keys(t).filter((k) => !['quote', 'firstName', 'suburb', 'date', 'permission', 'incentive'].includes(k));
     if (extra.length) problems.push(`${at}: unexpected field(s) ${extra.join(', ')} (no surnames, emails or other details)`);
   });
   return problems;

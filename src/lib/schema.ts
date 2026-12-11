@@ -7,6 +7,7 @@ import type { FAQPage, Organization, Service, WithContext } from 'schema-dts';
 import { brand } from '../config/brand';
 import { faq } from '../data/faq';
 import { siteData } from '../data/siteData';
+import { gstNoteOn, sydneyToday } from './pricing';
 
 const abs = (path: string, site: URL) => new URL(path, site).toString();
 
@@ -59,7 +60,8 @@ export function faqSchema(): WithContext<FAQPage> {
       .map((f) => ({
         '@type': 'Question' as const,
         name: f.q,
-        acceptedAnswer: { '@type': 'Answer' as const, text: f.a },
+        // The GST sentence as of the build (the page itself switches it on the day; SCRUM-87).
+        acceptedAnswer: { '@type': 'Answer' as const, text: f.gstNote ? `${f.a} ${gstNoteOn(sydneyToday(new Date()), siteData.pricing.gstRegisteredFrom)}` : f.a },
       })),
   };
 }

@@ -48,6 +48,17 @@ test.describe('FAQ', () => {
     expect(covers(/can.t be re-gritted/i), 'paddle that cannot be re-gritted').toBe(true);
   });
 
+  test('says how to pay and states GST with the shared sentence (SCRUM-87)', async ({ page }) => {
+    await page.goto('/faq');
+    await expect(page.locator('details', { hasText: 'How do I pay?' })).toContainText('where you pay by card with Pay now');
+    const gst = page.getByTestId('gst-note');
+    await expect(gst).toHaveCount(1);
+    await expect(page.locator('details', { has: gst })).toContainText('How much does it cost?');
+    await expect(gst).toHaveText('No GST is charged: we aren’t registered for GST.');
+    // Emails never carry a Stripe link: you pay on the order page (review of site #97).
+    await expect(page.locator('main')).not.toContainText('payment link');
+  });
+
   test('says payment comes after the photo check', async ({ page }) => {
     await page.goto('/faq');
     await expect(
