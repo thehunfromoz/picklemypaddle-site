@@ -1,9 +1,11 @@
 ---
+import GstNote from './GstNote.astro';
 import Ph from './Ph.astro';
+import type { LegalParagraph } from '../lib/legal';
 
 interface Props {
   lastUpdated: string;
-  sections: readonly { readonly heading: string; readonly content: readonly string[] }[];
+  sections: readonly { readonly heading: string; readonly content: readonly LegalParagraph[] }[];
 }
 const { lastUpdated, sections } = Astro.props;
 ---
@@ -16,7 +18,11 @@ const { lastUpdated, sections } = Astro.props;
         <div>
           <h2 class="font-heading text-h3 font-bold">{heading}</h2>
           <div class="mt-3 space-y-4">
-            {content.map((p) => <p class="leading-relaxed text-text-muted"><Ph text={p} /></p>)}
+            {content.map((p) =>
+              typeof p === 'string'
+                ? <p class="leading-relaxed text-text-muted"><Ph text={p} /></p>
+                : <p class="leading-relaxed text-text-muted"><Ph text={p.text} />{p.gstNote && <> <GstNote /></>}</p>,
+            )}
           </div>
         </div>
       ))}

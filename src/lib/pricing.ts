@@ -54,8 +54,13 @@ export function sydneyToday(now: Date): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Australia/Sydney', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 }
 
+/**
+ * The GST sentence, word for word what the integrations service says in GET /api/pricing (its
+ * priceNote in src/pricing/terms.ts; tests/unit/pricing-parity.test.ts compares them on main). The
+ * Pricing section, the FAQ and the terms all show it through components/GstNote.astro (SCRUM-87).
+ */
 export const GST_NOTE = {
-  notRegistered: 'We are not registered for GST, so no GST is charged.',
+  notRegistered: 'No GST is charged: we aren’t registered for GST.',
   registered: 'Prices include GST.',
 } as const;
 

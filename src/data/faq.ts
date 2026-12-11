@@ -6,7 +6,8 @@ import { siteData } from './siteData';
 
 const { pricing } = siteData;
 
-export const faq: { q: string; a: string }[] = [
+/** `gstNote`: the answer ends with the GST sentence (components/GstNote.astro, SCRUM-87), never typed here. */
+export const faq: { q: string; a: string; gstNote?: true }[] = [
   {
     q: 'What is re-gritting?',
     a: 'Over time the textured surface of a paddle face wears smooth, so it grips the ball less and generates less spin. Re-gritting restores a gritty texture to the face so the paddle grips the ball again.',
@@ -35,11 +36,12 @@ export const faq: { q: string; a: string }[] = [
   },
   {
     q: 'How much does it cost?',
-    a: `A$${pricing.regritPerPaddle} per paddle, ${pricing.covers}, plus return postage, which depends on how many paddles you send. You only pay after we have checked your photos and accepted the paddle.${pricing.gstRegistered ? '' : ' We are not registered for GST, so no GST is charged.'}`,
+    a: `A$${pricing.regritPerPaddle} per paddle, ${pricing.covers}, plus return postage, which depends on how many paddles you send. You only pay after we have checked your photos and accepted the paddle.`,
+    gstNote: true,
   },
   {
     q: 'How do I pay?',
-    a: 'Once we accept your paddle, we email you a secure payment link. Card payments are handled by Stripe; we never see or store your card details.',
+    a: 'Once we accept your paddle, we email you a link to your private order page, where you pay by card with Pay now. Card payments are handled by Stripe on its own secure pages; we never see or store your card details.',
   },
   {
     q: 'What about postage?',

@@ -2,14 +2,16 @@
 /**
  * Testimonials (SCRUM-33): real reviews, published with permission as first name and suburb.
  * Hidden until there are at least 3 (src/lib/visibility.ts). `items` is for tests.
+ * SCRUM-87: a testimonial with an incentive gets a marker linked to one footnote under the list.
  */
-import { loadTestimonials, type Testimonial } from '../../lib/testimonials';
+import { LAUNCH_FOOTNOTE, loadTestimonials, type Testimonial } from '../../lib/testimonials';
 import { showTestimonials } from '../../lib/visibility';
 
 interface Props {
   items?: Testimonial[];
 }
 const testimonials = Astro.props.items ?? loadTestimonials();
+const anyMarked = testimonials.some((t) => t.incentive);
 ---
 
 {showTestimonials(testimonials) && (
@@ -27,11 +29,17 @@ const testimonials = Astro.props.items ?? loadTestimonials();
               <figcaption class="mt-4 text-sm">
                 <span class="font-semibold">{t.firstName}</span>,{' '}
                 <span class="text-text-muted">{t.suburb}</span>
+                {t.incentive && (
+                  <a href="#testimonials-footnote" class="font-semibold text-primary underline" data-testid="incentive-marker"><span aria-hidden="true">*</span><span class="sr-only">Note: received a free re-grit</span></a>
+                )}
               </figcaption>
             </figure>
           </li>
         ))}
       </ul>
+      {anyMarked && (
+        <p id="testimonials-footnote" class="mt-6 text-sm text-text-muted" data-testid="incentive-footnote"><span aria-hidden="true">* </span>{LAUNCH_FOOTNOTE}</p>
+      )}
     </div>
   </section>
 )}
