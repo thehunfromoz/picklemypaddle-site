@@ -19,3 +19,5 @@ CVE-2026-78661 exp:2026-12-17
 CVE-2026-107494 exp:2026-12-17
 CVE-2026-124709 exp:2026-12-17
 CVE-2026-140044 exp:2026-12-17
+# SCRUM-110 TEST ONLY (draft branch, never merged): lets the run reach the arm64 scan.
+CVE-2026-116591 exp:2026-12-12
