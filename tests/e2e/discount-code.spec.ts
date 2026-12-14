@@ -99,7 +99,7 @@ test.describe('Discount code on the order form', () => {
     await expect(page.getByTestId('status-discount')).toHaveText(
       'Discount code LAUNCH10 applied (Free re-grit for 1 paddle, about A$60 off): confirmed when we accept your order.',
     );
-    view = { ...base, status: 'accepted', statusLabel: 'Accepted: payment link sent', discount: { code: 'LAUNCH10', label: 'Free re-grit for 1 paddle', cents: 6000, confirmed: true } };
+    view = { ...base, status: 'accepted', statusLabel: 'Accepted: ready to pay', discount: { code: 'LAUNCH10', label: 'Free re-grit for 1 paddle', cents: 6000, confirmed: true } };
     await page.reload();
     await expect(page.getByTestId('status-discount')).toHaveText('Discount code LAUNCH10: A$60 off the re-grit.');
   });
