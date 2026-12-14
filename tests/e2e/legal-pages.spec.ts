@@ -60,7 +60,8 @@ test.describe('Privacy policy', () => {
     await expect(main).toContainText('When a club pays an invoice by card, the same applies');
     await expect(main).toContainText('including the United States and India');
     await expect(main).toContainText('Receipts, invoices and credit notes we issue are tax records too');
-    await expect(main).toContainText('Last updated: 11 December 2026');
+    await expect(main).toContainText('a simple ledger of money in and out for our accountant');
+    await expect(main).toContainText('Last updated: 14 December 2026');
   });
 });
 
