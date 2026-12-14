@@ -74,7 +74,7 @@ describe('privacy policy: payments (SCRUM-87 AC1)', () => {
   it('says what the ledger holds and that erasure leaves it (SCRUM-86)', () => {
     expect(keep).toContain('a simple ledger of money in and out for our accountant');
     expect(keep).toContain('the order reference (for a club, the club’s name)');
-    expect(keep).toContain('It holds no personal names, addresses, email addresses or paddle details');
+    expect(keep).toContain('It holds no customer names, addresses, email addresses or paddle details');
     expect(keep).toContain('it stays as it is if you ask us to delete your information');
     expect(dayOf(privacyPolicy.lastUpdated)).toBeGreaterThanOrEqual(dayOf('14 December 2026'));
   });
