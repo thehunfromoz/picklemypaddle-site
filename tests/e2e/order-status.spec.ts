@@ -45,10 +45,10 @@ test.describe('Order status page', () => {
 
   test('says when they will hear from us only while the photos are being checked', async ({ page }) => {
     await page.route('**/api/orders/status', (route) =>
-      route.fulfill({ json: { ...view, status: 'accepted', statusLabel: 'Accepted: payment link sent' } }),
+      route.fulfill({ json: { ...view, status: 'accepted', statusLabel: 'Accepted: ready to pay' } }),
     );
     await page.goto(`/order/status#${TOKEN}`);
-    await expect(page.getByTestId('status-label')).toHaveText('Accepted: payment link sent');
+    await expect(page.getByTestId('status-label')).toHaveText('Accepted: ready to pay');
     await expect(page.getByTestId('status-next')).toBeHidden();
   });
 

@@ -10,8 +10,8 @@ const base = {
   queuePosition: null, test: true, review: null, discount: null,
 };
 const accepted = {
-  ...base, status: 'accepted', statusLabel: 'Accepted: payment link sent',
-  history: [{ status: 'accepted', label: 'Accepted: payment link sent', at: '2026-11-02T01:00:00.000Z' }],
+  ...base, status: 'accepted', statusLabel: 'Accepted: ready to pay',
+  history: [{ status: 'accepted', label: 'Accepted: ready to pay', at: '2026-11-02T01:00:00.000Z' }],
   payment: { amountCents: 7170, canPay: true, paidAt: null },
 };
 const paid = {
