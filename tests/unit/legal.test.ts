@@ -71,8 +71,12 @@ describe('privacy policy: payments (SCRUM-87 AC1)', () => {
     expect(rights).toContain('The receipts and credit notes we issued you stay exactly as they were issued until then.');
   });
 
-  it('says nothing about a ledger until one is built (SCRUM-86)', () => {
-    expect(text(privacyPolicy)).not.toMatch(/ledger/i);
+  it('says what the ledger holds and that erasure leaves it (SCRUM-86)', () => {
+    expect(keep).toContain('a simple ledger of money in and out for our accountant');
+    expect(keep).toContain('the order reference (for a club, the club’s name)');
+    expect(keep).toContain('It holds no customer names, addresses, email addresses or paddle details');
+    expect(keep).toContain('it stays as it is if you ask us to delete your information');
+    expect(dayOf(privacyPolicy.lastUpdated)).toBeGreaterThanOrEqual(dayOf('14 December 2026'));
   });
 });
 

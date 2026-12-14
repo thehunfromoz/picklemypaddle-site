@@ -9,7 +9,7 @@
  * erasure.ts); change both together. Payments (SCRUM-87): we never create a
  * Stripe customer (integrations tests/payments-paperwork.test.ts), and receipts,
  * invoices and credit notes are frozen as issued (SCRUM-84). The ledger
- * (SCRUM-86) is added here when it is built.
+ * (SCRUM-86) holds no personal names and survives erasure (integrations src/ledger/).
  */
 import { siteData } from './siteData';
 
@@ -21,7 +21,7 @@ export const privacyEmail = 'info@picklemypaddle.com';
 const contactEmail = privacyEmail;
 
 export const privacyPolicy = {
-  lastUpdated: '11 December 2026',
+  lastUpdated: '14 December 2026',
 
   sections: [
     {
@@ -72,6 +72,7 @@ export const privacyPolicy = {
         'Orders that do not go ahead (we could not re-grit the paddle, you withdrew it, or we did not hear back): we delete the whole order 12 months after that.',
         'Orders you paid for: we keep the record for 5 years after the order is completed, because tax law requires us to keep business records for that long, then delete it.',
         'Receipts, invoices and credit notes we issue are tax records too: we keep each one exactly as it was issued for those 5 years. A receipt or credit note for your order shows your name, never your address or email address. A club’s invoice shows the club’s name and its billing contact and address.',
+        'We also keep a simple ledger of money in and out for our accountant. For each payment or refund it records the date, the amount, how it was paid, and the order reference (for a club, the club’s name). It holds no customer names, addresses, email addresses or paddle details, so it stays as it is if you ask us to delete your information. We keep it for at least 5 years.',
         'A club that asked to talk to us but did not go ahead: we delete its details 12 months after we last dealt with it.',
         "Requests for a club's private link: we delete them after 14 days.",
         'Our system deletes these automatically each day. Deleted information can remain in our backups for up to 30 days before the backups themselves are deleted.',
