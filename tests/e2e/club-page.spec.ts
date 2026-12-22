@@ -111,6 +111,11 @@ test.describe('Club page', () => {
 
   test('a refused or malformed link says so and offers "Email me my club link"; a malformed one asks the service nothing', async ({ page }) => {
     let asked = 0;
+    let guideAsked = 0;
+    await page.route('**/api/clubs/guide', (route) => {
+      guideAsked++;
+      return route.fulfill({ json: { active: true, pages: [] } });
+    });
     await page.route('**/api/clubs/page', async (route) => {
       asked++;
       await route.fulfill({ status: 404, json: { error: 'invalid_link' } });
@@ -123,6 +128,9 @@ test.describe('Club page', () => {
     await page.reload();
     await expect(page.getByTestId('club-invalid')).toBeVisible();
     expect(asked).toBe(1);
+    // a link that isn't valid never asks for the guide, and shows none
+    expect(guideAsked).toBe(0);
+    await expect(page.getByTestId('club-guide')).toBeHidden();
   });
 
   test('without a link: "Email me my club link" checks the address, posts only the email, and shows the same answer; no CSP or accessibility violations', async ({ page }) => {
@@ -282,6 +290,102 @@ test.describe('Club page: pickups and posted boxes (SCRUM-96)', () => {
     await expect(page.getByTestId('posted-form').getByLabel('Tracking number (optional)')).toHaveValue('');
     await expect(form.getByText('Choose 1 to 5 days that suit you.')).toBeHidden();
     await expect(form.locator('[aria-invalid="true"]')).toHaveCount(0);
+  });
+});
+
+// SCRUM-136: the club guide on the page, from the service, behind the same private link.
+const guide = {
+  active: true,
+  pages: [
+    { slug: 'club-guide', title: 'Club guide', html: '<h1 id="g">Club guide</h1><p>Step one. Read <a href="#guide-club-one-page">the one page</a> or write to <a href="mailto:attila@picklemypaddle.com">us</a>.</p><table><thead><tr><th>Item</th><th>Amount</th></tr></thead><tbody><tr><td>Members pay</td><td>A$60</td></tr></tbody></table>' },
+    { slug: 'club-one-page', title: 'One page', html: '<h1 id="o">One page</h1><p>Back to <a href="#guide-club-guide">the full guide</a>.</p>' },
+  ],
+};
+
+test.describe('Club guide on the club page', () => {
+  test('shows the guide, switches pages without leaving the link, prints only the one page; no CSP or accessibility violations', async ({ page }) => {
+    let sent: unknown;
+    const violations: string[] = [];
+    page.on('console', (m) => /Content.Security.Policy/i.test(m.text()) && violations.push(m.text()));
+    await page.route('**/api/clubs/page', (route) => route.fulfill({ json: view }));
+    await page.route('**/api/clubs/guide', async (route) => {
+      sent = route.request().postDataJSON();
+      await route.fulfill({ json: guide });
+    });
+    await page.goto(`/club#${TOKEN}`);
+    const body = page.getByTestId('guide-body');
+    await expect(page.getByTestId('club-guide')).toBeVisible();
+    expect(sent).toEqual({ token: TOKEN });
+    await expect(body).toContainText('Step one.');
+    await expect(body.getByRole('cell', { name: 'A$60' })).toBeVisible();
+    await expect(body.getByRole('link', { name: 'us' })).toHaveAttribute('href', 'mailto:attila@picklemypaddle.com');
+    // the guide's own headings sit under the page's and the section's
+    await expect(body.getByRole('heading', { level: 3, name: 'Club guide' })).toBeVisible();
+    // a link between the guide pages switches the page and leaves the address (the club's key) alone
+    await body.getByRole('link', { name: 'the one page' }).click();
+    await expect(body).toContainText('Back to');
+    await expect(page.getByTestId('guide-tab-one-page')).toHaveAttribute('aria-pressed', 'true');
+    expect(new URL(page.url()).hash).toBe(`#${TOKEN}`);
+    await expect(page.getByTestId('club-name')).toHaveText('Inner West Pickleball Club');
+    await page.getByTestId('guide-tab-full').click();
+    await expect(body).toContainText('Step one.');
+    const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+    expect(results.violations).toEqual([]);
+    // Print: the one page, and nothing else on screen but it
+    await page.evaluate(() => (window.print = () => document.documentElement.classList.add('print-called')));
+    await page.getByTestId('guide-print').click();
+    await expect(body).toContainText('Back to');
+    // the club's key is off the address while printing, so it can't end up in the printed footer, and is back after
+    await expect(page.locator('html')).toHaveClass(/print-called/);
+    expect(new URL(page.url()).hash).toBe('');
+    await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+    await expect.poll(() => new URL(page.url()).hash).toBe(`#${TOKEN}`);
+    await page.getByTestId('guide-print').click();
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.getByTestId('club-batches')).toBeHidden();
+    await expect(page.getByTestId('guide-body')).toBeVisible();
+    await expect(page.getByTestId('guide-print')).toBeHidden();
+    expect(violations).toEqual([]);
+  });
+
+  test('anything but plain text, headings, lists, tables and safe links is stripped from the guide', async ({ page }) => {
+    const evil = {
+      active: true,
+      pages: [
+        { slug: 'club-guide', title: 'x', html: '<h1>Safe heading</h1><p onclick="window.__x=1" style="color:red">Words <img src=x onerror="window.__x=1"><script>window.__x=1</script> stay</p><a href="javascript:window.__x=1">bad link</a> <a href="/admin/docs/admin-handbook/clubs">admin link</a> <a href="https://example.com">outside</a><iframe src="https://example.com"></iframe><svg><circle/></svg><form><input name="a"></form>' },
+        { slug: 'club-one-page', title: 'y', html: '<p>One page</p>' },
+      ],
+    };
+    await page.route('**/api/clubs/page', (route) => route.fulfill({ json: view }));
+    await page.route('**/api/clubs/guide', (route) => route.fulfill({ json: evil }));
+    await page.goto(`/club#${TOKEN}`);
+    const body = page.getByTestId('guide-body');
+    await expect(body).toContainText('Safe heading');
+    await expect(body).toContainText('Words');
+    await expect(body).toContainText('stay');
+    await expect(body).toContainText('bad link');
+    await expect(body).toContainText('admin link');
+    await expect(body.locator('img, script, iframe, svg, form, input, style')).toHaveCount(0);
+    await expect(body.locator('a')).toHaveCount(0);
+    await expect(body.locator('[onclick], [style], [onerror]')).toHaveCount(0);
+    expect(await page.evaluate(() => (window as unknown as { __x?: number }).__x)).toBeUndefined();
+  });
+
+  test('a guide that fails, or is not what we expect, simply isn’t shown: the rest of the page works', async ({ page }) => {
+    await page.route('**/api/clubs/page', (route) => route.fulfill({ json: view }));
+    // a positive control first: the section really does show for a good answer, so "hidden" below means something
+    await page.route('**/api/clubs/guide', (route) => route.fulfill({ json: guide }));
+    await page.goto(`/club#${TOKEN}`);
+    await expect(page.getByTestId('club-guide')).toBeVisible();
+    for (const reply of [{ status: 404, json: { error: 'no_guide' } }, { status: 200, json: { active: true, pages: [] } }, { status: 200, json: { active: true, pages: [{ slug: 'club-guide', title: 'x', html: '<p>only one</p>' }] } }]) {
+      await page.unroute('**/api/clubs/guide').catch(() => undefined);
+      await page.route('**/api/clubs/guide', (route) => route.fulfill(reply));
+      const answered = page.waitForResponse('**/api/clubs/guide');
+      await page.reload();
+      await answered; // the guide was asked for and answered; now it must stay hidden
+      await expect(page.getByTestId('club-name')).toHaveText('Inner West Pickleball Club');
+      await expect(page.getByTestId('club-guide')).toBeHidden();
+    }
   });
 });
 
