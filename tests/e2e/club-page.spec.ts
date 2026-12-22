@@ -111,6 +111,11 @@ test.describe('Club page', () => {
 
   test('a refused or malformed link says so and offers "Email me my club link"; a malformed one asks the service nothing', async ({ page }) => {
     let asked = 0;
+    let guideAsked = 0;
+    await page.route('**/api/clubs/guide', (route) => {
+      guideAsked++;
+      return route.fulfill({ json: { active: true, pages: [] } });
+    });
     await page.route('**/api/clubs/page', async (route) => {
       asked++;
       await route.fulfill({ status: 404, json: { error: 'invalid_link' } });
@@ -123,6 +128,9 @@ test.describe('Club page', () => {
     await page.reload();
     await expect(page.getByTestId('club-invalid')).toBeVisible();
     expect(asked).toBe(1);
+    // a link that isn't valid never asks for the guide, and shows none
+    expect(guideAsked).toBe(0);
+    await expect(page.getByTestId('club-guide')).toBeHidden();
   });
 
   test('without a link: "Email me my club link" checks the address, posts only the email, and shows the same answer; no CSP or accessibility violations', async ({ page }) => {
@@ -327,6 +335,12 @@ test.describe('Club guide on the club page', () => {
     await page.evaluate(() => (window.print = () => document.documentElement.classList.add('print-called')));
     await page.getByTestId('guide-print').click();
     await expect(body).toContainText('Back to');
+    // the club's key is off the address while printing, so it can't end up in the printed footer, and is back after
+    await expect(page.locator('html')).toHaveClass(/print-called/);
+    expect(new URL(page.url()).hash).toBe('');
+    await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+    await expect.poll(() => new URL(page.url()).hash).toBe(`#${TOKEN}`);
+    await page.getByTestId('guide-print').click();
     await page.emulateMedia({ media: 'print' });
     await expect(page.getByTestId('club-batches')).toBeHidden();
     await expect(page.getByTestId('guide-body')).toBeVisible();
@@ -359,11 +373,16 @@ test.describe('Club guide on the club page', () => {
 
   test('a guide that fails, or is not what we expect, simply isn’t shown: the rest of the page works', async ({ page }) => {
     await page.route('**/api/clubs/page', (route) => route.fulfill({ json: view }));
+    // a positive control first: the section really does show for a good answer, so "hidden" below means something
+    await page.route('**/api/clubs/guide', (route) => route.fulfill({ json: guide }));
+    await page.goto(`/club#${TOKEN}`);
+    await expect(page.getByTestId('club-guide')).toBeVisible();
     for (const reply of [{ status: 404, json: { error: 'no_guide' } }, { status: 200, json: { active: true, pages: [] } }, { status: 200, json: { active: true, pages: [{ slug: 'club-guide', title: 'x', html: '<p>only one</p>' }] } }]) {
       await page.unroute('**/api/clubs/guide').catch(() => undefined);
       await page.route('**/api/clubs/guide', (route) => route.fulfill(reply));
-      await page.goto(`/club#${TOKEN}`);
+      const answered = page.waitForResponse('**/api/clubs/guide');
       await page.reload();
+      await answered; // the guide was asked for and answered; now it must stay hidden
       await expect(page.getByTestId('club-name')).toHaveText('Inner West Pickleball Club');
       await expect(page.getByTestId('club-guide')).toBeHidden();
     }

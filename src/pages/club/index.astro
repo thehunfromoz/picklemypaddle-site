@@ -437,21 +437,28 @@ const days = siteData.pricing.turnaroundDays;
         cache: 'no-store',
         referrerPolicy: 'no-referrer',
       });
-      if (!res.ok) return show('club-guide', false);
+      if (!res.ok) return hideGuide(mine, `the service answered ${res.status}`);
       const pages: GuidePage[] | null = guidePagesFrom(await res.json());
       if (mine !== loads) return;
+      if (!pages) return hideGuide(mine, 'the answer is not the guide (inactive, or not the expected shape)');
       const made = new Map<GuidePageSlug, HTMLElement>();
       for (const p of pages ?? []) {
         const box = cleanGuideHtml(p.html);
         if (box) made.set(p.slug, box);
       }
-      if (made.size !== 2) return show('club-guide', false);
+      if (made.size !== 2) return hideGuide(mine, `only ${made.size} of 2 guide pages hold anything after cleaning`);
       guidePages = made;
       showGuide(guideShown);
       show('club-guide');
-    } catch {
-      show('club-guide', false); // the rest of the page is unaffected
+    } catch (err) {
+      hideGuide(mine, err); // the rest of the page is unaffected
     }
+  }
+  // The guide is optional: a failure hides it, says why in the console, and never hides a newer link's guide.
+  function hideGuide(mine: number, why: unknown) {
+    if (mine !== loads) return;
+    console.warn('club guide not shown:', why);
+    show('club-guide', false);
   }
   $('guide-tab-club-guide')?.addEventListener('click', () => showGuide('club-guide'));
   $('guide-tab-club-one-page')?.addEventListener('click', () => showGuide('club-one-page'));
@@ -467,7 +474,13 @@ const days = siteData.pricing.turnaroundDays;
   $('guide-print')?.addEventListener('click', () => {
     showGuide('club-one-page');
     const root = document.documentElement;
-    const done = () => root.classList.remove('printing-guide');
+    // The address holds the club's private key and browsers print it in the page footer: take it off for the print.
+    const hash = location.hash;
+    history.replaceState(null, '', location.pathname + location.search);
+    const done = () => {
+      root.classList.remove('printing-guide');
+      history.replaceState(null, '', location.pathname + location.search + hash);
+    };
     root.classList.add('printing-guide');
     window.addEventListener('afterprint', done, { once: true });
     window.print();
