@@ -28,3 +28,27 @@ CVE-2026-107494 exp:2027-03-31
 CVE-2026-124709 exp:2027-03-31
 CVE-2026-140044 exp:2027-03-31
 CVE-2026-116591 exp:2027-03-31
+#
+# Added 22 Dec 2026 (SCRUM-133), decided by Attila Madarasz: dated entries with a short expiry, as
+# for the busybox one in the integrations repo's .trivyignore (integrations #71).
+# caddy:2-alpine's Caddy binary is built with Go 1.27.3 and golang.org/x/net v0.60.0. Five new HIGH
+# advisories, fixed in Go 1.27.5 / x/net 0.64.0 (per Trivy 0.77.0, 22 Dec scan of caddy:2-alpine),
+# first failed the image check on site PR #100 (not caused by it: the site's main passed on 21 Dec).
+# Short expiry so they are reviewed, or the base image rebuilt, before they can be forgotten.
+# deploy/Caddyfile: admin off, no reverse_proxy, static file_server only.
+# [To confirm: the live SITE_ADDRESS is plain HTTP behind the gateway, so Caddy makes no outbound
+# ACME/OCSP requests.]
+# CVE-2026-97044: x/net and stdlib (2 findings), DoS by a very long Unicode hostname label (CPU only).
+#   [To confirm: whether Caddy runs this conversion on a request's Host header.]
+# CVE-2026-97048, CVE-2026-97049: stdlib, excess allocation parsing Content-Type/Content-Disposition
+#   (form and multipart parsing, ReverseProxy); a static file server does not do either.
+#   [To confirm: Caddy does not parse these headers on static requests.]
+# CVE-2026-97050: stdlib encoding/json error values; the Caddyfile decodes no JSON from requests
+#   and the admin API (Caddy's JSON entry point) is off.
+# CVE-2026-97053: stdlib net/http client behind an HTTPS proxy; needs an outbound client using an
+#   https:// proxy, which the Caddyfile does not configure.
+CVE-2026-97044 exp:2027-01-31
+CVE-2026-97048 exp:2027-01-31
+CVE-2026-97049 exp:2027-01-31
+CVE-2026-97050 exp:2027-01-31
+CVE-2026-97053 exp:2027-01-31
